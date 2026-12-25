@@ -82,7 +82,7 @@ const verifyQueryParams = async function(this: any, to: { query: Query, path: st
       _picUrl = listDetailInfo.info.img
     } else {
       setVisibleListDetail(false)
-      next({ path: '/songList/list', query: {} })
+      next({ path: '/songList/square', query: {} })
       return
     }
 
@@ -130,7 +130,7 @@ export default {
     useKeyBack(handleBack)
 
     watch([source, id, page, refresh], async([_source, _id, _page, _refresh]) => {
-      if (!_source || !_id) return router.replace({ path: '/songList/list' })
+      if (!_source || !_id) return router.replace({ path: '/songList/square' })
       // console.log(_source, _id, _page, _refresh, picUrl.value)
       // source.value = _source
       // id.value = _id
@@ -162,13 +162,13 @@ export default {
 @import '@renderer/assets/styles/layout.less';
 
 .container {
-  // position: absolute;
-  // left: 0;
-  // top: 0;
-  // width: 100%;
-  // height: 100%;
   display: flex;
   flex-flow: column nowrap;
+  height: 100%;
+  box-sizing: border-box;
+  padding-top: var(--zune-header-height);
+  padding-bottom: var(--zune-player-height);
+  background: #fff;
 }
 
 .songListHeader {
@@ -247,4 +247,3 @@ export default {
   height: 100%;
 }
 </style>
-

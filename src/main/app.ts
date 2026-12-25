@@ -125,8 +125,16 @@ export const applyElectronEnvParams = () => {
 }
 
 export const setUserDataPath = () => {
-  // 🌟 独立数据目录：数据保存在 Roaming/lx-blive-desktop，与原版 LX Music 的数据目录区分开
-  const dataPath = path.join(app.getPath('appData'), 'lx-blive-desktop')
+  // 🌟 独立数据目录：数据保存在 Roaming/lx-music-blive-z，与原版 LX Music 的数据目录区分开
+  const appDataDir = app.getPath('appData')
+  const dataPath = path.join(appDataDir, 'lx-music-blive-z')
+  // 兼容旧品牌目录：首次升级到 LX Music Blive Z 时把旧数据整体迁移过来
+  const legacyDataPath = path.join(appDataDir, 'lx-blive-desktop')
+  if (!existsSync(dataPath) && existsSync(legacyDataPath)) {
+    try {
+      renameSync(legacyDataPath, dataPath)
+    } catch {}
+  }
   app.setPath('userData', dataPath)
   app.setPath('sessionData', dataPath)
 
@@ -153,9 +161,9 @@ export const registerDeeplink = (startApp: () => void) => {
     // Set the path of electron.exe and your app.
     // These two additional parameters are only available on windows.
     // console.log(process.execPath, process.argv)
-    app.setAsDefaultProtocolClient('lxblivemusic', process.execPath, process.argv.slice(1))
+    app.setAsDefaultProtocolClient('lxblivez', process.execPath, process.argv.slice(1))
   } else {
-    app.setAsDefaultProtocolClient('lxblivemusic')
+    app.setAsDefaultProtocolClient('lxblivez')
   }
 
   // deep link

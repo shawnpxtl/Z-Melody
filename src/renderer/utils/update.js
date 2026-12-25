@@ -1,11 +1,11 @@
 import pkg from '../../../package.json'
 import { httpFetch } from './request'
 
-// 🌟 LX-music-BLive-Desktop 独立更新源：版本检查指向本项目的 GitHub Releases
+// 🌟 LX-Music-Blive-Z 独立更新源：版本检查指向本项目的 GitHub Releases
 // （原版本检查通道均指向上游 lx-music-desktop，会误提示"新版本 2.x"并替换回原版）
-const RELEASES_API_URL = 'https://api.github.com/repos/fssdyql/LX-music-BLive-desktop/releases'
+const RELEASES_API_URL = 'https://api.github.com/repos/shawnpxtl/lx-music-blive-z/releases'
 // 回退通道：与 electron-updater 相同的 latest.yml 下载地址（部分网络环境 api.github.com 被拦截而该通道可用）
-const LATEST_YML_URL = 'https://github.com/fssdyql/LX-music-BLive-desktop/releases/latest/download/latest.yml'
+const LATEST_YML_URL = 'https://github.com/shawnpxtl/lx-music-blive-z/releases/latest/download/latest.yml'
 
 const request = async(url) => {
   const resp = await httpFetch(url, {
@@ -13,7 +13,7 @@ const request = async(url) => {
     follow_max: 5,
     headers: {
       Accept: 'application/vnd.github+json',
-      'User-Agent': `lx-music-blive-desktop/${pkg.version}`,
+      'User-Agent': `lx-music-blive-z/${pkg.version}`,
     },
   }).promise
   if (resp.statusCode !== 200) throw new Error(`HTTP ${resp.statusCode}`)
@@ -53,7 +53,7 @@ const getInfoFromYml = async() => {
   if (!matched) throw new Error('invalid latest.yml')
   return {
     version: matched[1].trim(),
-    desc: '更新内容请前往项目发布页查看：\nhttps://github.com/fssdyql/LX-music-BLive-desktop/releases',
+    desc: '更新内容请前往项目发布页查看：\nhttps://github.com/shawnpxtl/lx-music-blive-z/releases',
     history: [],
   }
 }

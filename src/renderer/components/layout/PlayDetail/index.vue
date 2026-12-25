@@ -1,282 +1,451 @@
-<template lang="pug">
-transition(enter-active-class="animated slideInRight" leave-active-class="animated slideOutDown" @after-enter="handleAfterEnter" @after-leave="handleAfterLeave")
-  div.play-detail(v-if="isShowPlayerDetail" :class="[$style.container, { fullscreen: isFullscreen }]" @contextmenu="handleContextMenu")
-    div(:class="$style.bg")
-    //- div(:class="$style.bg" :style="bgStyle")
-    //- div(:class="$style.bg2")
-    ControlBtnsLeftHeader(v-if="appSetting['common.controlBtnPosition'] == 'left'")
-    ControlBtnsRightHeader(v-else)
-    div(:class="[$style.main, {[$style.showComment]: isShowPlayComment}]")
-      div.left(:class="$style.left")
-        //- div(:class="$style.info")
-        div(:class="$style.info")
-          img(v-if="musicInfo.pic" :class="$style.img" :src="musicInfo.pic")
-          div.description(:class="['scroll', $style.description]")
-            p {{ $t('player__music_name') }}{{ musicInfo.name }}
-            p {{ $t('player__music_singer') }}{{ musicInfo.singer }}
-            p(v-if="musicInfo.album") {{ $t('player__music_album') }}{{ musicInfo.album }}
+<!-- eslint-disable -->
+<template>
+  <transition name="zuneDetail" :duration="{ enter: 3300, leave: 360 }" @after-enter="handleAfterEnter" @after-leave="handleAfterLeave">
+    <div v-if="isShowPlayerDetail" class="play-detail zune-detail" :class="$style.container" @contextmenu="handleContextMenu">
+      <zune-mosaic :covers="mosaicCovers" />
+      <div :class="$style.edgeGlow" aria-hidden="true" />
+      <div :class="$style.dragStrip" aria-hidden="true" @pointerdown="onDragStripDown" @dblclick="onDragStripDblClick" />
 
-      transition(enter-active-class="animated fadeIn" leave-active-class="animated fadeOut")
-        LyricPlayer(v-if="visibled")
-      music-comment(v-if="visibled" :class="$style.comment" :show="isShowPlayComment" :music-info="playMusicInfo.musicInfo" @close="hideComment")
-    transition(enter-active-class="animated fadeIn" leave-active-class="animated fadeOut")
-      play-bar(v-if="visibled")
-    transition(enter-active-class="animated-slow fadeIn" leave-active-class="animated-slow fadeOut")
-      common-audio-visualizer(v-if="appSetting['player.audioVisualization'] && visibled")
+      <button type="button" :class="$style.backOrb" aria-label="返回播放列表" title="返回" @click="hide">
+        <zune-icon name="back" :size="backSize" :stroke-width="2.35" />
+      </button>
+
+      <div :class="$style.topMeta">
+        <button type="button" @click="openSetting">设置</button>
+        <span aria-hidden="true">|</span>
+        <button type="button" @click="showShortcutHint = !showShortcutHint">帮助</button>
+      </div>
+      <div :class="$style.windowButtons">
+        <button type="button" aria-label="最小化" title="最小化" @click="minWindow"><zune-icon name="minimize" :size="windowIcon" :stroke-width="1.7" /></button>
+        <button type="button" :aria-label="isWindowMaximized ? '还原' : '最大化'" :title="isWindowMaximized ? '还原' : '最大化'" @click="maxWindow"><zune-icon :name="isWindowMaximized ? 'restore' : 'maximize'" :size="windowIcon" :stroke-width="1.65" /></button>
+        <button type="button" aria-label="关闭" title="关闭" @click="closeWindow"><zune-icon name="close" :size="windowIcon" :stroke-width="1.65" /></button>
+      </div>
+
+      <main :class="$style.stage">
+        <div :class="$style.lyricVeil" aria-hidden="true" />
+        <!-- Real LX lyric engine (translation, romaji, seek, offset menu). -->
+        <div :class="$style.lyricWrap">
+          <lyric-player v-if="lyricMounted" />
+        </div>
+
+        <!-- Zune's album sleeve and three-tier typography sit low-left, over
+             the moving wall, leaving the centre free for the lyrics. -->
+        <section :class="$style.meta" aria-label="正在播放">
+          <div :class="$style.sleeve">
+            <img v-if="musicInfo.pic" :src="musicInfo.pic" :alt="musicInfo.album || musicInfo.name" draggable="false">
+            <div v-else :class="$style.emptySleeve"><span>Z</span><i /></div>
+          </div>
+          <div :class="$style.info">
+            <h1 :title="musicInfo.singer">{{ musicInfo.singer || '未知艺术家' }}</h1>
+            <p v-if="musicInfo.album" :class="$style.album" :title="musicInfo.album">{{ musicInfo.album }}</p>
+            <p v-if="musicInfo.name" :class="$style.song" :title="musicInfo.name">{{ musicInfo.name }}</p>
+            <button type="button" :class="[$style.like, { [$style.liked]: liked }]" :aria-label="liked ? '已收藏到我的收藏' : '收藏到我的收藏'" :title="liked ? '已收藏' : '收藏到我的收藏'" @click="likeCurrent">
+              <zune-icon name="heart" :size="likeIcon" :stroke-width="1.65" />
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <!-- Full-width translucent transport dock with the live Zune spectrum. -->
+      <div :class="$style.dockWrap"><ZunePlayBar detail /></div>
+
+      <transition name="zune-detail-hint">
+        <div v-if="showShortcutHint" :class="$style.hint">
+          <strong>快捷键</strong>
+          <span><kbd>空格</kbd> 播放 / 暂停</span>
+          <span><kbd>←</kbd><kbd>→</kbd> 跳转进度</span>
+          <span><kbd>Esc</kbd> 或右键双击 返回</span>
+        </div>
+      </transition>
+    </div>
+  </transition>
 </template>
 
-
-<script>
-import { ref, watch } from '@common/utils/vueTools'
-import { isFullscreen } from '@renderer/store'
+<script setup>
+/* eslint-disable */
+import { computed, onBeforeUnmount, onMounted, ref, watch } from '@common/utils/vueTools'
+import { useRouter } from '@common/utils/vueRouter'
+import ZuneIcon from '@renderer/components/zune/ZuneIcon.vue'
+import ZuneMosaic from '@renderer/components/zune/ZuneMosaic.vue'
+import ZunePlayBar from '@renderer/components/zune/ZunePlayBar.vue'
+import LyricPlayer from './LyricPlayer.vue'
 import {
   isShowPlayerDetail,
-  isShowPlayComment,
   musicInfo,
+  playedList,
+  playInfo,
   playMusicInfo,
+  tempPlayList,
 } from '@renderer/store/player/state'
-import {
-  setShowPlayerDetail,
-  setShowPlayComment,
-  setShowPlayLrcSelectContentLrc,
-} from '@renderer/store/player/action'
-import LyricPlayer from './LyricPlayer.vue'
-import PlayBar from './PlayBar.vue'
-import MusicComment from './components/MusicComment/index.vue'
-import ControlBtnsLeftHeader from './ControlBtnsLeftHeader.vue'
-import ControlBtnsRightHeader from './ControlBtnsRightHeader.vue'
-import { registerAutoHideMounse, unregisterAutoHideMounse } from './autoHideMounse'
-import { appSetting } from '@renderer/store/setting'
-import { closeWindow, maxWindow, minWindow, setFullScreen } from '@renderer/utils/ipc'
+import { setShowPlayerDetail } from '@renderer/store/player/action'
+import { addListMusics, getListMusics, getListMusicsFromCache } from '@renderer/store/list/action'
+import { downloadList } from '@renderer/store/download/state'
+import { listUpdateTimes, listChangeVersions } from '@renderer/store/list/state'
+import { getPicPath } from '@renderer/core/music'
+import { isWindowMaximized, syncWindowMaximized } from '@renderer/components/zune/windowState'
+import { LIST_IDS } from '@common/constants'
+import { closeWindow, maxWindow, minWindow } from '@renderer/utils/ipc'
+import { rendererSend } from '@common/rendererIpc'
+import { WIN_MAIN_RENDERER_EVENT_NAME } from '@common/ipcNames'
 
-export default {
-  name: 'CorePlayDetail',
-  components: {
-    ControlBtnsLeftHeader,
-    ControlBtnsRightHeader,
-    LyricPlayer,
-    PlayBar,
-    MusicComment,
-  },
-  setup() {
-    const visibled = ref(false)
+const router = useRouter()
+const visibled = ref(false)
+const lyricMounted = ref(false)
+const liked = ref(false)
+const showShortcutHint = ref(false)
+const backSize = 'clamp(19px, 1.35vw, 32px)'
+const likeIcon = 'clamp(15px, 1.02vw, 24px)'
+const windowIcon = 'clamp(12px, .78vw, 18px)'
+let clickTime = 0
 
-    let clickTime = 0
-
-    const hide = () => {
-      setShowPlayerDetail(false)
-    }
-    const handleContextMenu = () => {
-      if (window.performance.now() - clickTime > 400) {
-        clickTime = window.performance.now()
-        return
-      }
-      clickTime = 0
-      hide()
-    }
-
-    const hideComment = () => {
-      setShowPlayComment(false)
-    }
-
-    const handleAfterEnter = () => {
-      if (isFullscreen.value) registerAutoHideMounse()
-
-      visibled.value = true
-    }
-
-    const handleAfterLeave = () => {
-      setShowPlayLrcSelectContentLrc(false)
-      hideComment(false)
-      visibled.value = false
-
-      unregisterAutoHideMounse()
-    }
-
-    watch(isFullscreen, isFullscreen => {
-      (isFullscreen ? registerAutoHideMounse : unregisterAutoHideMounse)()
-    })
-
-
-    return {
-      appSetting,
-      playMusicInfo,
-      isShowPlayerDetail,
-      isShowPlayComment,
-      musicInfo,
-      hide,
-      handleContextMenu,
-      hideComment,
-      handleAfterEnter,
-      handleAfterLeave,
-      visibled,
-      isFullscreen,
-      fullscreenExit() {
-        void setFullScreen(false).then((fullscreen) => {
-          isFullscreen.value = fullscreen
-        })
-      },
-      min() {
-        minWindow()
-      },
-      max() {
-        maxWindow()
-      },
-      close() {
-        closeWindow()
-      },
-    }
-  },
+// 背景封面墙严格取「当前播放对应歌单」（试听列表 default、我的收藏 love、临时歌单列表 temp、下载列表、自建列表）
+// 的全部歌曲封面：按播放队列 playerListId 优先定位列表，缺失封面的歌曲通过 getPicPath 异步补齐。
+const listCovers = ref([])
+let loadCoversSeq = 0
+const unwrapSong = item => item?.metadata?.musicInfo || item?.musicInfo || item
+const picOfSong = song => song?.meta?.picUrl || song?.picUrl || song?.pic || ''
+const picUrlCache = new Map()
+const resolveSongPic = (song, listId) => {
+  const direct = picOfSong(song)
+  if (direct) return Promise.resolve(direct)
+  const cacheKey = `${song.source || ''}:${song.id || ''}`
+  if (picUrlCache.has(cacheKey)) return Promise.resolve(picUrlCache.get(cacheKey))
+  return Promise.resolve(getPicPath({ musicInfo: song, listId: listId || undefined })).then(url => {
+    const u = url || ''
+    if (u) picUrlCache.set(cacheKey, u)
+    return u
+  }).catch(() => '')
 }
+const loadSongsOfList = async(listId) => {
+  if (!listId) return []
+  if (listId === LIST_IDS.DOWNLOAD) {
+    const list = (downloadList || []).map(unwrapSong).filter(Boolean)
+    if (list.length) return list
+  }
+  if (listId === LIST_IDS.TEMP) {
+    // 临时队列可能被其他歌单播放覆盖，优先拉取最新列表，避免命中旧缓存导致封面墙只显示旧歌曲封面
+    try {
+      const freshTemp = await getListMusics(listId)
+      if (Array.isArray(freshTemp) && freshTemp.length) return freshTemp
+    } catch (_) {}
+    const cachedTemp = getListMusicsFromCache(listId)
+    return Array.isArray(cachedTemp) && cachedTemp.length ? cachedTemp : []
+  }
+  const cached = getListMusicsFromCache(listId)
+  if (Array.isArray(cached) && cached.length) return cached
+  try {
+    const fresh = await getListMusics(listId)
+    return Array.isArray(fresh) ? fresh : []
+  } catch (_) {
+    return getListMusicsFromCache(listId) || []
+  }
+}
+const collectPlaylistCovers = async() => {
+  const seq = ++loadCoversSeq
+  const listId = playInfo.playerListId || playMusicInfo.listId || ''
+  let songs = await loadSongsOfList(listId)
+  songs = (songs || []).map(unwrapSong).filter(Boolean)
+  if (!songs.length) {
+    songs = (tempPlayList || []).map(item => item?.musicInfo).filter(Boolean)
+  }
+  if (!songs.length) {
+    songs = (playedList || []).map(unwrapSong).filter(Boolean)
+  }
+  if (!songs.length && playMusicInfo.musicInfo) songs = [playMusicInfo.musicInfo]
+  if (seq !== loadCoversSeq) return
+
+  // 保序去重（相同专辑封面只展示一张，但每一首歌都会参与补齐）
+  const seen = new Set()
+  const applyPics = picArray => {
+    const out = []
+    for (const url of picArray) {
+      if (!url || seen.has(url)) continue
+      seen.add(url)
+      out.push(url)
+    }
+    listCovers.value = out
+  }
+  const slotPics = new Array(songs.length).fill('')
+  songs.forEach((song, i) => { slotPics[i] = picOfSong(song) || '' })
+  applyPics(slotPics)
+  if (!listCovers.value.length && musicInfo.pic) listCovers.value = [musicInfo.pic]
+
+  // 并发补齐无封面歌曲（每次变化只刷新同一批次对应的列表）
+  const pending = songs.map((song, i) => ({ song, i })).filter(entry => !slotPics[entry.i])
+  let cursor = 0
+  const worker = async() => {
+    while (cursor < pending.length) {
+      const item = pending[cursor++]
+      const url = await resolveSongPic(item.song, listId)
+      if (seq !== loadCoversSeq) return
+      if (url) {
+        slotPics[item.i] = url
+        applyPics(slotPics)
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(6, pending.length) }, worker))
+}
+const mosaicCovers = computed(() => listCovers.value)
+const activeListId = computed(() => playInfo.playerListId || playMusicInfo.listId || '')
+watch(() => [activeListId.value, playMusicInfo.listId, playMusicInfo.isTempPlay, isShowPlayerDetail.value, listUpdateTimes[activeListId.value], listChangeVersions[activeListId.value]], (vals, oldVals) => {
+  // 仅在打开详情页或歌单/队列标识变化时重载，避免无谓重复拉取
+  if (!isShowPlayerDetail.value) return
+  if (vals[0] === oldVals?.[0] && vals[1] === oldVals?.[1] && vals[2] === oldVals?.[2] && vals[4] === oldVals?.[4] && oldVals?.[3]) return
+  void collectPlaylistCovers()
+}, { immediate: true })
+onMounted(() => { void syncWindowMaximized() })
+
+watch(() => musicInfo.id, () => { liked.value = false })
+const likeCurrent = async () => {
+  if (!musicInfo.id || liked.value) return
+  if (playMusicInfo.musicInfo) {
+    try { await addListMusics(LIST_IDS.LOVE, [playMusicInfo.musicInfo]) } catch (err) { console.warn('[zune] like failed', err) }
+  }
+  liked.value = true
+}
+
+const hide = () => { setShowPlayerDetail(false) }
+const handleContextMenu = () => {
+  if (window.performance.now() - clickTime > 400) {
+    clickTime = window.performance.now()
+    return
+  }
+  clickTime = 0
+  hide()
+}
+const handleAfterEnter = () => { visibled.value = true }
+const handleAfterLeave = () => {
+  visibled.value = false
+  lyricMounted.value = false
+  showShortcutHint.value = false
+}
+const openSetting = () => {
+  hide()
+  void router.push('/setting')
+}
+let lyricMountTimer = null
+// PlayDetail 组件本身常驻在 App 中，切换的是内部 v-if；因此必须监听 isShowPlayerDetail，
+// 否则第一次关闭后 lyricMounted 被置 false，再次打开歌词永远不会挂载。
+watch(isShowPlayerDetail, visible => {
+  if (lyricMountTimer) { clearTimeout(lyricMountTimer); lyricMountTimer = null }
+  if (visible) {
+    visibled.value = true
+    lyricMountTimer = setTimeout(() => {
+      lyricMounted.value = true
+      lyricMountTimer = null
+    }, 350)
+  } else {
+    lyricMounted.value = false
+  }
+}, { immediate: true })
+// 顶部拖动窗口：与 ZuneHeader 同一套无边框拖拽实现，双击最大化/还原
+let stripDrag = null
+const stripMoveApply = () => {
+  if (!stripDrag) return
+  stripDrag.raf = false
+  if (!stripDrag.ready || !stripDrag.moved) return
+  const nx = Math.round(stripDrag.winX + (stripDrag.lastX - stripDrag.startX))
+  const ny = Math.round(stripDrag.winY + (stripDrag.lastY - stripDrag.startY))
+  rendererSend(WIN_MAIN_RENDERER_EVENT_NAME.set_window_size, { x: nx, y: ny })
+}
+const onStripMove = (e) => {
+  if (!stripDrag || e.pointerId !== stripDrag.id) return
+  stripDrag.lastX = e.screenX
+  stripDrag.lastY = e.screenY
+  if (!stripDrag.moved && Math.hypot(e.screenX - stripDrag.startX, e.screenY - stripDrag.startY) > 3) {
+    stripDrag.moved = true
+    if (isWindowMaximized.value) {
+      maxWindow()
+      setTimeout(() => {
+        if (!stripDrag) return
+        stripDrag.winX = window.screenX
+        stripDrag.winY = window.screenY
+        stripDrag.startX = stripDrag.lastX
+        stripDrag.startY = stripDrag.lastY
+        stripDrag.ready = true
+      }, 160)
+    }
+  }
+  if (!stripDrag.raf) {
+    stripDrag.raf = true
+    requestAnimationFrame(stripMoveApply)
+  }
+}
+const endStripDrag = () => {
+  if (!stripDrag) return
+  try { stripDrag.el?.releasePointerCapture(stripDrag.id) } catch (_) {}
+  stripDrag = null
+  window.removeEventListener('pointermove', onStripMove, true)
+  window.removeEventListener('pointerup', endStripDrag, true)
+  window.removeEventListener('pointercancel', endStripDrag, true)
+  window.removeEventListener('blur', endStripDrag)
+}
+const onDragStripDown = (e) => {
+  if (e.button !== 0) return
+  if (e.target && e.target.closest('button, a, input')) return
+  e.preventDefault()
+  const el = e.currentTarget
+  stripDrag = { id: e.pointerId, startX: e.screenX, startY: e.screenY, lastX: e.screenX, lastY: e.screenY, winX: window.screenX, winY: window.screenY, ready: !isWindowMaximized.value, raf: false, moved: false, el }
+  try { el.setPointerCapture(e.pointerId) } catch (_) {}
+  window.addEventListener('pointermove', onStripMove, true)
+  window.addEventListener('pointerup', endStripDrag, true)
+  window.addEventListener('pointercancel', endStripDrag, true)
+  window.addEventListener('blur', endStripDrag)
+}
+const onDragStripDblClick = () => { maxWindow() }
+
+onBeforeUnmount(() => {
+  if (lyricMountTimer) clearTimeout(lyricMountTimer)
+  endStripDrag()
+})
 </script>
 
-
-<style lang="less" module>
-@import '@renderer/assets/styles/layout.less';
-
-@control-btn-width: @height-toolbar * .26;
-
+<style module lang="less">
 .container {
   position: absolute;
-  display: flex;
-  flex-flow: column nowrap;
+  inset: 0;
   width: 100%;
   height: 100%;
-  top: 0;
-  left: 0;
-  background-color: var(--color-content-background);
-  z-index: 10;
-  // -webkit-app-region: drag;
+  z-index: 70;
   overflow: hidden;
-  border-radius: @radius-border;
-  color: var(--color-font);
-  // border-left: 12px solid var(--color-primary-alpha-900);
-  -webkit-app-region: no-drag;
+  background: #091115;
+  color: #fff;
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  -webkit-font-smoothing: antialiased;
   contain: strict;
-
-  box-sizing: border-box;
-
-  * {
-    box-sizing: border-box;
-  }
+  &, * { box-sizing: border-box; }
+  button { font: inherit; }
 }
-.bg {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  top: 0;
-  left: 0;
-  background: var(--background-image) var(--background-image-position) no-repeat;
-  background-size: var(--background-image-size);
-  // background-size: 110% 110%;
-  // filter: blur(60px);
-  opacity: .7;
-  z-index: -1;
-  &:before {
-    content: '';
-    display: block;
-    width: 100%;
-    height: 100%;
-    background-color: var(--color-app-background);
-  }
-  &:after {
-    position: absolute;
-    left: 0;
-    top: 0;
-    content: '';
-    display: block;
-    width: 100%;
-    height: 100%;
-    background-color: var(--color-main-background);
-  }
+.edgeGlow {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  box-shadow: inset 0 0 clamp(80px, 8vw, 190px) rgba(2, 7, 11, .54);
+  background: linear-gradient(180deg, rgba(3, 7, 12, .24) 0%, transparent 17%, transparent 72%, rgba(3, 7, 11, .25) 100%);
 }
-// .bg2 {
-//   position: absolute;
-//   width: 100%;
-//   height: 100%;
-//   top: 0;
-//   left: 0;
-//   z-index: -1;
-//   background-color: rgba(255, 255, 255, .8);
-// }
-
-.main {
-  flex: auto;
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-  margin: 0 30px;
-  position: relative;
-
-  &.showComment {
-    :global {
-      .left {
-        flex-basis: 18%;
-        .description p {
-          font-size: 12px;
-        }
-      }
-      .right {
-        flex-basis: 30%;
-        .lyricSelectContent {
-          font-size: 14px;
-        }
-      }
-      .comment {
-        opacity: 1;
-        transform: scaleX(1);
-      }
-    }
-  }
+.dragStrip {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 7;
+  height: clamp(56px, 3.8vw, 80px);
+  pointer-events: auto;
+  cursor: default;
+  -webkit-app-region: no-drag;
 }
-.left {
-  flex: 0 0 40%;
-  display: flex;
-  flex-flow: column nowrap;
-  align-items: center;
-  padding: 13px;
-  overflow: hidden;
-  transition: flex-basis @transition-normal;
+.backOrb, .topMeta, .windowButtons { -webkit-app-region: no-drag; }
+.backOrb {
+  position: absolute; z-index: 8; left: clamp(22px, 2.1vw, 50px); top: clamp(19px, 1.54vw, 37px);
+  width: clamp(38px, 2.86vw, 69px); height: clamp(38px, 2.86vw, 69px); padding: 0; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; border: clamp(1.5px, .11vw, 2.6px) solid rgba(244, 246, 247, .91); background: rgba(8, 15, 20, .27); color: #f8fafb; cursor: pointer;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, .24), inset 0 0 0 1px rgba(0, 0, 0, .14);
+  transition: color .2s ease, border-color .2s ease, background-color .2s ease, transform .2s ease;
+  &:hover { color: #fff; border-color: #fff; background: var(--color-primary-alpha-600); transform: scale(1.05); }
+  &:active { transform: scale(.95); }
+}
+.topMeta {
+  position: absolute; z-index: 8; top: clamp(10px, .78vw, 19px); right: clamp(104px, 26.9vw, 648px);
+  display: flex; align-items: center; gap: clamp(5px, .48vw, 12px); color: rgba(232, 235, 239, .56);
+  font-family: 'Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI', sans-serif; font-size: clamp(12px, .78vw, 19px); letter-spacing: .035em; white-space: nowrap;
+  button { border: 0; padding: 0; background: transparent; color: inherit; cursor: pointer; transition: color .18s ease; &:hover { color: #fff; } }
+  span { opacity: .65; font-weight: 300; }
+}
+.windowButtons {
+  position: absolute; z-index: 8; top: clamp(7px, .55vw, 13px); right: clamp(7px, .5vw, 12px); display: flex; align-items: center; gap: 1px; color: rgba(235, 238, 241, .58);
+  button { width: clamp(23px, 1.64vw, 40px); height: clamp(20px, 1.35vw, 33px); display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: transparent; color: inherit; cursor: pointer; transition: color .16s ease, background-color .16s ease; &:hover { color: #fff; background: rgba(255,255,255,.1); } }
+}
+.stage { position: absolute; inset: 0; z-index: 2; }
+.lyricVeil {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  animation: zdLyricAppear .85s ease 2.65s both;
+  background:
+    radial-gradient(ellipse 34% 43% at 64% 44%, rgba(3, 10, 16, .74) 0%, rgba(3, 10, 16, .52) 46%, rgba(3, 10, 16, .16) 76%, transparent 100%),
+    linear-gradient(180deg, rgba(3, 9, 14, .22) 0%, transparent 28%, transparent 58%, rgba(3, 8, 13, .28) 100%);
 }
 
+.meta {
+  position: absolute; z-index: 5; left: clamp(32px, 3.2vw, 72px); bottom: clamp(112px, 7.6vw, 180px);
+  display: flex; align-items: flex-start; max-width: 25vw;
+  pointer-events: none;
+  & > * { pointer-events: auto; }
+}
+.sleeve {
+  flex: none; width: clamp(104px, 8vw, 186px); height: clamp(104px, 8vw, 186px); padding: clamp(3px, .3vw, 6px); background: #fff; box-shadow: 0 4px 20px rgba(0, 0, 0, .44), 0 0 0 1px rgba(255,255,255,.15);
+  img { width: 100%; height: 100%; display: block; object-fit: cover; -webkit-user-drag: none; }
+}
+.emptySleeve {
+  position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; background: linear-gradient(135deg, #2a2038, #842765 54%, #ff8e59); color: rgba(255,255,255,.92); font-size: clamp(28px, 2.6vw, 60px); font-weight: 200;
+  i { position: absolute; width: 66%; aspect-ratio: 1; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; box-shadow: 0 0 0 12px rgba(255,255,255,.06), 0 0 0 25px rgba(255,255,255,.045); }
+}
 .info {
-  display: flex;
-  flex-flow: column nowrap;
-  justify-content: flex-start;
-  max-width: 300px;
-  min-height: 0;
+  min-width: 0; max-width: clamp(135px, 12.8vw, 276px); margin-left: clamp(12px, .95vw, 22px); color: #f4f1f4; padding-top: clamp(1px, .2vw, 5px);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .56), 0 1px 2px rgba(0, 0, 0, .5);
+  h1 { margin: 0; color: #fcfafc; font-size: clamp(15px, 1.08vw, 25px); font-weight: 650; line-height: 1.24; letter-spacing: .005em; overflow-wrap: anywhere; }
+  p { margin: 0; line-height: 1.28; overflow-wrap: anywhere; }
+  .album { margin-top: clamp(4px, .28vw, 7px); color: #f8f4f7; font-size: clamp(13px, .92vw, 21px); font-weight: 300; letter-spacing: .02em; }
+  .song { margin-top: clamp(4px, .3vw, 8px); color: #f3eef2; font-size: clamp(12px, .86vw, 20px); font-weight: 300; letter-spacing: .035em; }
 }
-.img {
-  max-width: 100%;
-  max-height: 80%;
-  min-width: 100%;
-  box-shadow: 0 0 6px var(--color-primary-alpha-500);
-  border-radius: 6px;
-  opacity: .8;
+.like {
+  margin-top: clamp(8px, .62vw, 14px); width: clamp(24px, 1.55vw, 36px); height: clamp(24px, 1.55vw, 36px); border-radius: 50%; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  border: 1.3px solid rgba(244, 242, 245, .9); background: rgba(8, 12, 17, .13); color: #f7f3f7; cursor: pointer;
+  transition: color .2s ease, border-color .2s ease, background-color .2s ease, transform .2s ease;
+  &:hover { color: #fff; border-color: var(--color-primary); background: var(--color-primary-alpha-600); transform: scale(1.06); }
 }
-.description {
-  max-width: 300px;
-  margin-top: 15px;
-  padding-bottom: 15px;
-  min-height: 0;
-  p {
-    line-height: 1.5;
-    font-size: 14px;
-    overflow-wrap: break-word;
-  }
+.liked { color: var(--color-primary); border-color: var(--color-primary); svg { fill: currentColor; fill-opacity: .28; } }
+
+.hint {
+  position: absolute; z-index: 12; top: clamp(42px, 3vw, 72px); right: clamp(30px, 4vw, 96px); display: flex; flex-direction: column; gap: 8px;
+  padding: 14px 20px; background: rgba(5, 11, 16, .86); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 14px 40px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.05);
+  color: #d7d8df; font-size: 12px; font-weight: 300; letter-spacing: .03em; line-height: 1.5;
+  strong { color: #fff; font-weight: 500; margin-bottom: 2px; }
+  kbd { display: inline-block; margin: 0 3px 0 0; padding: 0 5px; border: 1px solid #4f5664; border-radius: 3px; color: #f4f0f3; background: rgba(255,255,255,.06); font: inherit; }
 }
+.zune-detail-hint-enter-active, .zune-detail-hint-leave-active { transition: opacity .2s ease, transform .2s ease; }
+.zune-detail-hint-enter-from, .zune-detail-hint-leave-to { opacity: 0; transform: translateY(-5px); }
 
 
-.comment {
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 50%;
-  height: 100%;
-  opacity: 1;
-  margin-left: 10px;
-  transform: scaleX(0);
+.lyricWrap {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  animation: zdLyricAppear .85s ease 2.65s both;
+}
+.lyricWrap > * { pointer-events: auto; }
+.dockWrap {
+  position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  animation: zdChromeIn .6s ease .06s both;
+}
+.backOrb, .topMeta, .windowButtons { animation: zdChromeIn .55s ease .1s both; }
+.meta { animation: zdMetaIn .72s cubic-bezier(.2, .7, .25, 1) 1.85s both; }
+@keyframes zdChromeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes zdMetaIn {
+  0% { opacity: 0; transform: translateY(14px) scale(.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes zdLyricAppear {
+  0% { opacity: 0; visibility: hidden; }
+  1% { opacity: 0; visibility: visible; }
+  100% { opacity: 1; visibility: visible; }
 }
 
+@media (max-width: 1100px) {
+  .meta { bottom: 118px; left: 28px; max-width: 27vw; }
+  .sleeve { width: 96px; height: 96px; }
+  .info { max-width: 12.5vw; margin-left: 10px; }
+  .topMeta { right: 116px; }
+}
+@media (max-width: 760px) {
+  .meta { left: 20px; bottom: 116px; }
+  .sleeve { width: 80px; height: 80px; }
+  .info { max-width: 150px; margin-left: 10px; }
+  .backOrb { left: 16px; top: 16px; }
+  .topMeta { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zune-detail-hint-enter-active, .zune-detail-hint-leave-active { transition: none; }
+  .meta, .dockWrap, .backOrb, .topMeta, .windowButtons, .lyricWrap, .lyricVeil { animation: none !important; opacity: 1 !important; visibility: visible !important; }
+}
+</style>
 
+<style lang="less">
+.zuneDetail-enter-active { transition: opacity .62s ease .05s; }
+.zuneDetail-leave-active { transition: opacity .34s ease; }
+.zuneDetail-enter-from, .zuneDetail-leave-to { opacity: 0; }
 </style>

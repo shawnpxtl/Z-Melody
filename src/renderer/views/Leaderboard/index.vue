@@ -106,6 +106,10 @@ export default {
   height: 100%;
   display: flex;
   position: relative;
+  box-sizing: border-box;
+  padding-top: var(--zune-header-height);
+  padding-bottom: var(--zune-player-height);
+  background: #fff;
 }
 .header {
   flex: none;

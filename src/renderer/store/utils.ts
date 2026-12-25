@@ -76,7 +76,7 @@ export const applyTheme = (id: string, lightId: string, darkId: string, dataPath
 
     let theme = findTheme(themeInfo, themeId)
     if (!theme) {
-      themeId = id == 'auto' && themeShouldUseDarkColors.value ? 'black' : 'green'
+      themeId = id == 'auto' && themeShouldUseDarkColors.value ? 'black' : 'zune_pink'
       theme = themeInfo.themes.find(theme => theme.id == themeId)!
     }
     window.setTheme(buildThemeColors(theme, dataPath))

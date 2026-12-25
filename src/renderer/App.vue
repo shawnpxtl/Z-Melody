@@ -1,15 +1,16 @@
 <template>
-  <div id="container" class="view-container">
-    <div class="main-window animated">
-      <layout-aside id="left" />
-      <div id="right">
-        <layout-toolbar id="toolbar" />
-        <layout-view id="view" />
-        <layout-play-bar id="player" />
+  <div id="container" class="view-container zune-app" :class="{ 'zune-detail-open': isShowPlayerDetail, 'zune-mini-open': isMiniPlayer }">
+    <zune-mini-player v-if="isMiniPlayer" />
+    <div v-show="!isMiniPlayer" class="main-window animated zune-window">
+      <zune-header class="zune-header" />
+      <div id="right" class="zune-right">
+        <layout-view id="view" class="zune-view" />
+        <ZunePlayBar class="zune-playerbar" />
       </div>
     </div>
     <layout-icons />
-    <!-- 🌟 点歌申请弹窗与点歌提示（右上角） -->
+    <zune-playlist-modals />
+    <!-- 保留 LX Music 的全局能力：点歌申请、更新日志、协议、同步与播放详情 -->
     <layout-song-request-overlay />
     <layout-change-log-modal />
     <layout-update-modal />
@@ -17,188 +18,138 @@
     <layout-sync-mode-modal />
     <layout-sync-auth-code-modal />
     <layout-play-detail />
+    <zune-window-resize />
   </div>
 </template>
 
 <script setup>
-import { onMounted } from '@common/utils/vueTools'
-// import BubbleCursor from '@common/utils/effects/cursor-effects/bubbleCursor'
-// import '@common/utils/effects/snow.min'
+import { onBeforeUnmount, onMounted, watch } from '@common/utils/vueTools'
+import { useRoute, useRouter } from '@common/utils/vueRouter'
 import useApp from '@renderer/core/useApp'
+import { isShowPlayerDetail } from '@renderer/store/player/state'
+import { appSetting } from '@renderer/store/setting'
+import ZuneMiniPlayer from './components/zune/ZuneMiniPlayer.vue'
+import ZuneWindowResize from './components/zune/ZuneWindowResize.vue'
+import { isMiniPlayer } from './components/zune/miniPlayer'
+import ZuneHeader from './components/zune/ZuneHeader.vue'
+import ZunePlayBar from './components/zune/ZunePlayBar.vue'
+import ZunePlaylistModals from './components/zune/ZunePlaylistModals.vue'
+import { collectionTab } from './components/zune/collectionTabs'
 
 useApp()
+const route = useRoute()
+const router = useRouter()
+const LAST_VIEW_KEY = 'lx-zune-last-view'
+const startupViewPaths = { quickplay: '/songList/list', collection: '/collection', market: '/songList/square', live: '/blive' }
+const resolveAllowedView = (fullPath) => {
+  const p = fullPath.split('?')[0].split('#')[0]
+  if (p === '/download' || p.startsWith('/download/')) {
+    return appSetting['download.enable'] ? fullPath : '/songList/square'
+  }
+  if (p === '/blive' || p.startsWith('/blive/')) {
+    return appSetting['blive.enable'] ? fullPath : '/songList/list'
+  }
+  return fullPath
+}
+const readLastView = () => {
+  try { return JSON.parse(localStorage.getItem(LAST_VIEW_KEY) ?? 'null') } catch (_) { return null }
+}
+const getStartupTarget = () => {
+  if (appSetting['common.startupView'] === 'last') {
+    const last = readLastView()
+    if (last && typeof last.fullPath === 'string' && last.fullPath.startsWith('/') && router.resolve(last.fullPath).matched.length) {
+      const fullPath = resolveAllowedView(last.fullPath)
+      return { fullPath, path: fullPath.split('?')[0].split('#')[0], collectionTab: last.collectionTab }
+    }
+  }
+  const fullPath = resolveAllowedView(startupViewPaths[appSetting['common.startupView']] || '/songList/list')
+  return { fullPath, path: fullPath }
+}
+// 开关在运行中被关闭时（含同步/外部修改设置），若当前正处于对应页面则立即离开
+watch(() => [appSetting['download.enable'], appSetting['blive.enable']], () => {
+  const next = resolveAllowedView(route.fullPath)
+  if (next !== route.fullPath) void router.replace(next).catch(() => {})
+})
+const saveLastView = () => {
+  if (awaitingStartupRoute || !route.fullPath || !route.fullPath.startsWith('/')) return
+  try { localStorage.setItem(LAST_VIEW_KEY, JSON.stringify({ fullPath: route.fullPath, collectionTab: collectionTab.value })) } catch (_) {}
+}
+let awaitingStartupRoute = true
+let startupTimer = null
+let stopStartupWatch = null
+const finishStartupRouting = () => {
+  awaitingStartupRoute = false
+  if (startupTimer) clearTimeout(startupTimer)
+  startupTimer = null
+  stopStartupWatch?.()
+  stopStartupWatch = null
+}
+const releaseStartupRouting = () => { finishStartupRouting() }
 
 onMounted(() => {
   document.getElementById('root').style.display = 'block'
-
-  // const styles = getComputedStyle(document.documentElement)
-  // window.lxData.bubbleCursor = new BubbleCursor({
-  //   fillStyle: styles.getPropertyValue('--color-primary-alpha-900'),
-  //   strokeStyle: styles.getPropertyValue('--color-primary-alpha-700'),
-  // })
+  document.documentElement.classList.add('zune-root')
+  // A previous LX session is restored asynchronously by useApp(). If it was
+  // left on download/settings/etc, bring the user to the redesigned collection.
+  // Any real pointer/keyboard interaction hands routing back immediately.
+  window.addEventListener('pointerdown', releaseStartupRouting, { capture: true, once: true })
+  window.addEventListener('keydown', releaseStartupRouting, { capture: true, once: true })
+  stopStartupWatch = watch(() => [route.name, route.path], () => {
+    if (!awaitingStartupRoute) return
+    const target = getStartupTarget()
+    if (target.collectionTab && collectionTab.value !== target.collectionTab) collectionTab.value = target.collectionTab
+    if (route.path !== target.path) void router.replace(target.fullPath).catch(() => {})
+  }, { immediate: true })
+  void router.isReady().then(() => {
+    if (!awaitingStartupRoute) return
+    const target = getStartupTarget()
+    if (target.collectionTab) collectionTab.value = target.collectionTab
+    if (route.path !== target.path) void router.replace(target.fullPath).catch(() => {})
+  })
+  startupTimer = setTimeout(releaseStartupRouting, 5000)
+  watch(() => route.fullPath, () => { saveLastView() })
+  window.addEventListener('beforeunload', saveLastView)
 })
-
-// onBeforeUnmount(() => {
-//   window.lxData.bubbleCursor?.destroy()
-// })
-
+onBeforeUnmount(() => {
+  finishStartupRouting()
+  window.removeEventListener('pointerdown', releaseStartupRouting, { capture: true })
+  window.removeEventListener('keydown', releaseStartupRouting, { capture: true })
+  window.removeEventListener('beforeunload', saveLastView)
+})
 </script>
 
-
 <style lang="less">
+// Restore the upstream global stylesheet (reset, variables, animations and
+// shared helpers such as .scroll/.select/.hover). The Zune shell still owns
+// the layout, but inherited LX components (modals, toasts, settings pages)
+// rely on these base rules; dropping them made the pact modal transparent,
+// unscrollable and pushed its action buttons out of view.
 @import './assets/styles/index.less';
-@import './assets/styles/layout.less';
+@import './assets/styles/zune.less';
 
-html {
-  height: 100vh;
-}
-html, body {
-  // overflow: hidden;
-  box-sizing: border-box;
-}
-
-body {
-  user-select: none;
-  height: 100%;
-}
+html { height: 100vh; }
+html, body { box-sizing: border-box; height: 100%; }
+body { user-select: none; margin: 0; overflow: hidden; }
 #root {
   height: 100%;
   position: relative;
   overflow: hidden;
-  color: var(--color-font);
-  background: var(--background-image) var(--background-image-position) no-repeat;
-  background-size: var(--background-image-size);
-  transition: background-color @transition-normal;
-  background-color: var(--color-content-background);
+  color: #1a171a;
+  background: #11090f;
   box-sizing: border-box;
 }
+#root.zune-transparent { background: #11090f; }
+#container.zune-app { position: relative; width: 100%; height: 100%; overflow: hidden; background: #fff; }
+.zune-window { position: relative; width: 100%; height: 100%; overflow: hidden; }
+#right.zune-right { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; border-radius: 0; box-shadow: none; }
+#view.zune-view { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+#view.zune-view > .view-container { position: absolute !important; inset: 0; width: 100%; height: 100%; }
+.zune-detail-open .zune-header,
+.zune-detail-open .zune-playerbar { visibility: hidden; pointer-events: none; }
+.disableAnimation * { transition: none !important; animation: none !important; }
 
-.disableAnimation * {
-  transition: none !important;
-  animation: none !important;
-}
-
-.transparent {
-  background: transparent;
-  padding: @shadow-app;
-  // #waiting-mask {
-  //   border-radius: @radius-border;
-  //   left: @shadow-app;
-  //   right: @shadow-app;
-  //   top: @shadow-app;
-  //   bottom: @shadow-app;
-  // }
-  #body {
-    border-radius: @radius-border;
-  }
-  #root {
-    box-shadow: 0 0 @shadow-app rgba(0, 0, 0, 0.5);
-    border-radius: @radius-border;
-  }
-  // #container {
-    // border-radius: @radius-border;
-    // background-color: transparent;
-  // }
-}
-.disableTransparent {
-  background-color: var(--color-content-background);
-
-  &.linux #body {
-    border: 1px solid var(--color-primary-light-500);
-  }
-  &.windows:not(.windows-11, .fullscreen) #body {
-    border-top: 1px solid #aaa;
-  }
-
-  #right {
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-  }
-
-  // #view { // 偏移5px距离解决非透明模式下右侧滚动条无法拖动的问题
-  //   margin-right: 5Px;
-  // }
-}
-.fullscreen {
-  background-color: var(--color-content-background);
-
-  #right {
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-  }
-}
-
-#container {
-  position: relative;
-  display: flex;
-  height: 100%;
-  background-color: var(--color-app-background);
-}
-
-.main-window {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-}
-
-// 与播放页共用 .animated 的时长和缓动，只裁掉已经被覆盖的部分。
-.cover-play-detail #container {
-  &:has(> .play-detail) > .main-window {
-    visibility: hidden;
-    clip-path: inset(0 100% 0 0);
-  }
-  &:has(> .play-detail.slideInRight) > .main-window {
-    animation-name: coverMainWindow;
-  }
-  &:has(> .play-detail.slideOutDown) > .main-window {
-    animation-name: revealMainWindow;
-  }
-}
-
-@keyframes coverMainWindow {
-  from { visibility: visible; clip-path: inset(0); }
-  to { visibility: hidden; clip-path: inset(0 100% 0 0); }
-}
-@keyframes revealMainWindow {
-  from { visibility: visible; clip-path: inset(0 0 100% 0); }
-  to { visibility: visible; clip-path: inset(0); }
-}
-
-#left {
-  flex: none;
-  width: @width-app-left;
-}
-#right {
-  flex: auto;
-  display: flex;
-  flex-flow: column nowrap;
-  transition: background-color @transition-normal;
-  background-color: var(--color-main-background);
-
-  border-top-left-radius: @radius-border;
-  border-bottom-left-radius: @radius-border;
-  overflow: hidden;
-  box-shadow: 0px 0px 4px rgba(0, 0, 0, 0.1);
-}
-#toolbar, #player {
-  flex: none;
-}
-#view {
-  position: relative;
-  flex: auto;
-  // display: flex;
-  min-height: 0;
-}
-
-.view-container {
-  transition: opacity @transition-normal;
-}
-#root.show-modal > .view-container {
-  opacity: .9;
-}
-#view.show-modal > .view-container {
-  opacity: .2;
-}
-
+/* LX dialogs and toast cards follow the Zune palette while keeping upstream logic. */
+.zune-app .base-popup,
+.zune-app .popup,
+.zune-app .modal { font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif; }
 </style>
-

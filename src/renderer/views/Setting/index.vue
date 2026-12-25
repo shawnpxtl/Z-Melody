@@ -193,6 +193,10 @@ export default {
   flex-flow: row nowrap;
   height: 100%;
   border-top: var(--color-list-header-border-bottom);
+  box-sizing: border-box;
+  padding-top: clamp(90px, 7vw, 130px);
+  padding-bottom: var(--zune-player-height);
+  background: #fff;
 }
 
 .toc {
@@ -322,4 +326,3 @@ export default {
 // }
 
 </style>
-

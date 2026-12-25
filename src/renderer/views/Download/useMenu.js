@@ -4,6 +4,7 @@ import { computed, ref, shallowReactive, reactive, nextTick } from '@common/util
 import musicSdk from '@renderer/utils/musicSdk'
 import { useI18n } from '@renderer/plugins/i18n'
 import { DOWNLOAD_STATUS } from '@common/constants'
+import { pinTrackToQuickPlay, PIN_MENU_LABEL } from '@renderer/components/zune/quickPlayPins'
 
 export default ({
   handleStartTask,
@@ -65,6 +66,10 @@ export default ({
         name: t('list__add_to'),
         action: 'addTo',
         disabled: !itemMenuControl.addTo,
+      },
+      {
+        name: PIN_MENU_LABEL,
+        action: 'pinQuickPlay',
       },
       {
         name: t('list__source_detail'),
@@ -146,6 +151,9 @@ export default ({
         break
       case 'addTo':
         handleShowMusicAddModal(index)
+        break
+      case 'pinQuickPlay':
+        pinTrackToQuickPlay(currentSong)
         break
       case 'catalogArtist': return catalog('artist')
       case 'catalogAlbum': return catalog('album')

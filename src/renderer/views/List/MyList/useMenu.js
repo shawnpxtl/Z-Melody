@@ -3,6 +3,8 @@ import { useI18n } from '@renderer/plugins/i18n'
 import { userLists, defaultList, loveList, bliveList } from '@renderer/store/list/state'
 import musicSdk from '@renderer/utils/musicSdk'
 import { addLocalFile } from './actions'
+import { pinLocalListToQuickPlay, PIN_MENU_LABEL } from '@renderer/components/zune/quickPlayPins'
+import { customListCovers, sourceListCovers } from '@renderer/components/zune/collectionTabs'
 
 export default ({
   emit,
@@ -39,6 +41,10 @@ export default ({
         name: t('lists__rename'),
         action: 'rename',
         disabled: !menuControl.rename,
+      },
+      {
+        name: PIN_MENU_LABEL,
+        action: 'pinQuickPlay',
       },
       {
         name: t('lists__sort_list'),
@@ -166,6 +172,17 @@ export default ({
     switch (action.action) {
       case 'rename':
         handleRename(index)
+        break
+      case 'pinQuickPlay':
+        if (listInfo) {
+          pinLocalListToQuickPlay({
+            id: listInfo.id,
+            name: listInfo.name,
+            source: listInfo.source,
+            sourceListId: listInfo.sourceListId,
+            sourcePic: customListCovers.value[listInfo.id] || sourceListCovers.value[listInfo.id] || '',
+          })
+        }
         break
       case 'duplicate':
         handleDuplicateList(listInfo)

@@ -1,13 +1,17 @@
-import { app, BrowserWindow, dialog, session } from 'electron'
+import { app, BrowserWindow, dialog, screen, session } from 'electron'
 import path from 'node:path'
 import { createTaskBarButtons, getWindowSizeInfo } from './utils'
 import { getOSVersion, getPlatform, isLinux, isMac, isWin } from '@common/utils'
 import { getProxy, openDevTools as handleOpenDevTools } from '@main/utils'
 import { mainSend } from '@common/mainIpc'
+import { WIN_MAIN_RENDERER_EVENT_NAME } from '@common/ipcNames'
 import { sendFocus, sendTaskbarButtonClick } from './rendererEvent'
 import { encodePath } from '@common/utils/electron'
 
 let browserWindow: Electron.BrowserWindow | null = null
+let isMiniPlayerMode = false
+let savedNormalBounds: Electron.Rectangle | null = null
+let savedMaximized = false
 
 const winEvent = () => {
   if (!browserWindow) return
@@ -45,14 +49,20 @@ const winEvent = () => {
   })
   browserWindow.on('leave-full-screen', () => {
     global.lx.event_app.main_window_fullscreen(false)
-
-    // macOS needs here to set resizable to false after exiting full screen
-    if (isMac) {
-      if (browserWindow?.resizable) {
-        browserWindow.setResizable(false)
-      }
-    }
+    if (browserWindow && !isMiniPlayerMode) browserWindow.setResizable(true)
   })
+
+  const sendMaxState = () => {
+    if (!browserWindow) return
+    mainSend(browserWindow, WIN_MAIN_RENDERER_EVENT_NAME.window_max_state, browserWindow.isMaximized())
+    mainSend(browserWindow, WIN_MAIN_RENDERER_EVENT_NAME.win_state, getWinState())
+  }
+  browserWindow.on('maximize', sendMaxState)
+  browserWindow.on('unmaximize', sendMaxState)
+  browserWindow.on('restore', sendMaxState)
+  browserWindow.on('resize', sendMaxState)
+  browserWindow.on('enter-full-screen', sendMaxState)
+  browserWindow.on('leave-full-screen', () => setTimeout(sendMaxState, 120))
 
   // https://github.com/electron/electron/issues/48859
   let isWindowShown = false
@@ -85,6 +95,9 @@ const winEvent = () => {
 
 export const createWindow = () => {
   closeWindow()
+  isMiniPlayerMode = false
+  savedNormalBounds = null
+  savedMaximized = false
   const windowSizeInfo = getWindowSizeInfo(global.lx.appSetting['common.windowSizeId'])
 
   const { shouldUseDarkColors, theme } = global.lx.theme
@@ -100,14 +113,15 @@ export const createWindow = () => {
     useContentSize: true,
     width: windowSizeInfo.width,
     frame: false,
-    transparent: !global.envParams.cmdParams.dt,
-    hasShadow: global.envParams.cmdParams.dt,
+    thickFrame: true,
+    transparent: false,
+    hasShadow: true,
     // enableRemoteModule: false,
     // icon: join(global.__static, isWin ? 'icons/256x256.ico' : 'icons/512x512.png'),
-    resizable: false,
-    maximizable: false,
+    resizable: true,
+    maximizable: true,
     fullscreenable: true,
-    roundedCorners: global.envParams.cmdParams.dt,
+    roundedCorners: true,
     show: false,
     webPreferences: {
       session: ses,
@@ -122,12 +136,13 @@ export const createWindow = () => {
       webviewTag: true, // 直播间页内嵌哔哩哔哩网页
     },
   }
-  if (global.envParams.cmdParams.dt) options.backgroundColor = theme.colors['--color-primary-light-1000']
+  options.backgroundColor = theme.colors['--color-primary-light-1000'] || '#171017'
   if (global.lx.appSetting['common.startInFullscreen']) {
     options.fullscreen = true
     if (isLinux) options.resizable = true
   }
   browserWindow = new BrowserWindow(options)
+  browserWindow.setMinimumSize(975, 697)
 
   const winURL = process.env.NODE_ENV !== 'production' ? 'http://localhost:9080' : `file://${path.join(encodePath(__dirname), 'index.html')}`
   void browserWindow.loadURL(winURL + `?os=${getPlatform()}&osver=${encodeURIComponent(getOSVersion())}&dt=${global.envParams.cmdParams.dt}&dark=${shouldUseDarkColors}&theme=${encodeURIComponent(JSON.stringify(theme))}`)
@@ -197,13 +212,27 @@ export const minimize = () => {
   browserWindow.minimize()
 }
 export const maximize = () => {
-  if (!browserWindow) return
-  browserWindow.maximize()
+  if (!browserWindow || isMiniPlayerMode) return
+  if (browserWindow.isMaximized()) browserWindow.unmaximize()
+  else browserWindow.maximize()
 }
 export const unmaximize = () => {
-  if (!browserWindow) return
+  if (!browserWindow || isMiniPlayerMode) return
   browserWindow.unmaximize()
 }
+export const isMaximized = (): boolean => !!browserWindow?.isMaximized()
+export interface WinStateInfo {
+  maximized: boolean
+  fullScreen: boolean
+  mini: boolean
+  bounds: Electron.Rectangle | null
+}
+export const getWinState = (): WinStateInfo => ({
+  maximized: !!browserWindow?.isMaximized(),
+  fullScreen: !!browserWindow?.isFullScreen(),
+  mini: isMiniPlayerMode,
+  bounds: browserWindow?.getBounds() || null,
+})
 export const toggleHide = () => {
   if (!browserWindow) return
   browserWindow.isVisible()
@@ -228,9 +257,68 @@ export const hideWindow = () => {
   if (!browserWindow) return
   browserWindow.hide()
 }
+export const setMiniPlayerWindow = (enable: boolean, alwaysOnTop: boolean): boolean => {
+  if (!browserWindow) return false
+  if (enable) {
+    if (isMiniPlayerMode) {
+      browserWindow.setAlwaysOnTop(!!alwaysOnTop, 'screen-saver')
+      return true
+    }
+    if (browserWindow.isFullScreen()) browserWindow.setFullScreen(false)
+    savedMaximized = browserWindow.isMaximized()
+    savedNormalBounds = browserWindow.getNormalBounds()
+    isMiniPlayerMode = true
+    if (savedMaximized) browserWindow.unmaximize()
+    // Mini Player 固定 170x250 逻辑像素（原版 340x500 @200% DPI），不可拖动更改大小
+    const width = 170
+    const height = 250
+    browserWindow.setMaximizable(false)
+    browserWindow.setResizable(false)
+    // 固定内容区（渲染视口）精确为 170x250；setResizable(false) 已禁止用户缩放，最小尺寸仅作极小兜底避免边框余量放大窗口
+    browserWindow.setMinimumSize(80, 100)
+    const area = screen.getDisplayMatching(savedNormalBounds).workArea
+    const x = Math.round(area.x + area.width - width - 36)
+    const y = Math.round(area.y + 36)
+    browserWindow.setPosition(x, y)
+    browserWindow.setContentSize(width, height)
+    browserWindow.show()
+    browserWindow.focus()
+    browserWindow.setAlwaysOnTop(!!alwaysOnTop, 'screen-saver')
+    const [cw, ch] = browserWindow.getContentSize()
+    if (cw !== width || ch !== height) browserWindow.setContentSize(width, height)
+    browserWindow.setPosition(x, y)
+  } else {
+    if (!isMiniPlayerMode) return false
+    const restoreBounds = savedNormalBounds ? { ...savedNormalBounds, width: Math.max(975, savedNormalBounds.width), height: Math.max(697, savedNormalBounds.height) } : null
+    const restoreMaximized = savedMaximized
+    isMiniPlayerMode = false
+    savedNormalBounds = null
+    savedMaximized = false
+
+    browserWindow.setAlwaysOnTop(false)
+    browserWindow.setResizable(true)
+    browserWindow.setMaximizable(true)
+    browserWindow.setMinimumSize(975, 697)
+    if (restoreMaximized) {
+      if (restoreBounds && !browserWindow.isMaximized()) browserWindow.setBounds(restoreBounds)
+      browserWindow.maximize()
+    } else {
+      if (browserWindow.isMaximized()) browserWindow.unmaximize()
+      if (restoreBounds) browserWindow.setBounds(restoreBounds)
+    }
+  }
+  return isMiniPlayerMode
+}
+
 export const setWindowBounds = (options: Partial<Electron.Rectangle>) => {
-  if (!browserWindow) return
-  browserWindow.setBounds(options)
+  // Mini Player 固定尺寸；最大化/全屏下不允许通过边缘拖拽改变外框
+  if (!browserWindow || isMiniPlayerMode || browserWindow.isMaximized() || browserWindow.isFullScreen()) return
+  const next: Partial<Electron.Rectangle> = {}
+  if (options.x != null) next.x = Math.round(options.x)
+  if (options.y != null) next.y = Math.round(options.y)
+  if (options.width != null) next.width = Math.max(975, Math.round(options.width))
+  if (options.height != null) next.height = Math.max(697, Math.round(options.height))
+  browserWindow.setBounds(next, false)
 }
 export const setProgressBar = (progress: number, options?: Electron.ProgressBarOptions) => {
   if (!browserWindow) return
@@ -256,15 +344,15 @@ export const setFullScreen = (isFullscreen: boolean): boolean => {
   if (!!global.envParams.cmdParams.dt || isLinux) {
     // linux 需要先设置为可调整窗口大小才能全屏
     if (isFullscreen) {
-      browserWindow.setResizable(isFullscreen)
+      browserWindow.setResizable(true)
       browserWindow.setFullScreen(isFullscreen)
     } else {
       browserWindow.setFullScreen(isFullscreen)
-      // windows/linux need to set resizable to true after exiting full screen
-      if (!isMac) browserWindow.setResizable(isFullscreen)
+      if (!isMac && !isMiniPlayerMode) browserWindow.setResizable(true)
     }
   } else {
     browserWindow.setFullScreen(isFullscreen)
+    if (!isFullscreen && !isMiniPlayerMode) browserWindow.setResizable(true)
   }
   return isFullscreen
 }

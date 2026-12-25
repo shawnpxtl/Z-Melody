@@ -6,14 +6,14 @@ Project versioning adheres to [Semantic Versioning](http://semver.org/).
 Commit convention is based on [Conventional Commits](http://conventionalcommits.org).
 Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 
-## [0.2.6] BLive - 2026-12-24
+## [0.2.6] LX Music Blive Z - 2026-12-24
 
 ### 修复
 
 - 修复主窗口和桌面歌词跳过双冒号时间戳的问题。例如，`[00:17:27]` 对应 17.27 秒。原文和译文使用不同精度的时间戳时，也能按实际时间对齐。
 - 修复 TX（QQ 音乐）歌单搜索只显示第一页的问题。即使当前页未满，只要接口显示还有结果，仍可继续翻页。此修复同时适用于单源搜索和聚合搜索。
 
-## [0.2.5] BLive - 2026-12-17
+## [0.2.5] LX Music Blive Z - 2026-12-17
 
 ### 新增
 
@@ -25,7 +25,7 @@ Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 - 修复 MusicFree 插件读取用户变量时总是得到空值的问题。已安装的插件无需重新导入。密码输入时默认隐藏，保存时保留首尾空格。
 - 配置在本机加密保存，不随常规设置导出。同名插件选择「同时保留」时各自使用独立配置，选择「替换」时沿用原配置。移除插件时一并清除对应配置。
 
-## [0.2.4] BLive - 2026-12-16
+## [0.2.4] LX Music Blive Z - 2026-12-16
 
 ### 新增
 
@@ -39,10 +39,10 @@ Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 - 修复从在线歌曲、我的列表和下载列表右键查看歌手或专辑时误入同名条目的问题。优先匹配同一音源的标识；旧记录缺少标识时结合原曲和专辑核对。遇到多人署名或无法唯一确定的结果时，提供候选项。
 - 支持在歌手、专辑之间逐层返回，恢复原页码和卡片滚动位置。修复部分音源的分页和专辑封面问题。MusicFree 的详情功能取决于插件支持。
 - 修复开启直播间点歌后拖动歌单时位置偏移的问题。
-- 修复切换语言后播放记录、点歌申请、禁用失败换源、关于 LX-BLive 等设置仍显示中文的问题，补齐韩语词条。
+- 修复切换语言后播放记录、点歌申请、禁用失败换源、关于 LX Music Blive Z 等设置仍显示中文的问题，补齐韩语词条。
 - 修复部分开发终端启动 Electron 时无法显示主窗口的问题。
 
-## [0.2.3] BLive - 2026-12-13
+## [0.2.3] LX Music Blive Z - 2026-12-13
 
 ### 新增
 
@@ -58,7 +58,7 @@ Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 - 修复自定义源管理拖入文件后提示层卡住的问题。批量导入失败时显示文件名和原因。
 - 修复 F11 全屏选择歌词文本时翻译和罗马音过小的问题，字号随主歌词缩放。
 
-## [0.2.2] BLive - 2026-12-12
+## [0.2.2] LX Music Blive Z - 2026-12-12
 
 ### 新增
 

@@ -7,6 +7,8 @@ export {
   tempList,
   bliveList,
   userLists,
+  listChangeVersions,
+  bumpListChangeVersion,
 } from '@renderer/store/list/listManage'
 // import { reactive, ref, markRaw, Ref } from '@common/utils/vueTools'
 

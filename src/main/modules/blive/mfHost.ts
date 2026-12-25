@@ -1,4 +1,4 @@
-// MusicFree 插件宿主（移植自 LX-BLive 的 MF 模式）
+// MusicFree 插件宿主（移植自 LX Music Blive Z 的 MF 模式）
 // 插件文件保存于 userData/blive_mf_plugins/，由渲染进程管理插件列表（blive.mfPlugins 设置项）
 import fs from 'node:fs'
 import path from 'node:path'
@@ -122,7 +122,7 @@ export const setAudioHeaders = (headers: Record<string, string> | null) => {
 // 在沙箱内执行插件代码并返回实例（不注册到已加载列表）
 const evalPluginCode = (code: string, id?: string): MFPluginInstance => {
   const _module: { exports: any } = { exports: {} }
-  const env = { getUserVariables: () => id ? variables.read(id) : {}, os: process.platform, appVersion: 'lx-music-blive', lang: 'zh-CN' }
+  const env = { getUserVariables: () => id ? variables.read(id) : {}, os: process.platform, appVersion: 'lx-music-blive-z', lang: 'zh-CN' }
   const _process = { platform: process.platform, version: process.versions.node, env }
 
   // eslint-disable-next-line no-new-func, @typescript-eslint/no-implied-eval

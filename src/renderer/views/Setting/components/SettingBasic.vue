@@ -115,29 +115,16 @@ dd
       v-for="item in controlBtnPositionList" :id="`setting_basic_control_btn_position_${item.id}`" :key="item.id"
       name="setting_basic_control_btn_position" need :model-value="appSetting['common.controlBtnPosition']" :value="item.id" :label="item.name" @update:model-value="updateSetting({'common.controlBtnPosition': $event})")
 dd
-  h3#basic_playbar_progress_style {{ $t('setting__basic_playbar_progress_style') }}
-  div
-    base-checkbox.gap-left(
-      id="setting_basic_playbar_progress_style_mini" name="setting_basic_playbar_progress_style"
-      need :model-value="appSetting['common.playBarProgressStyle']" value="mini" :label="$t('setting__basic_playbar_progress_style_mini')" @update:model-value="updateSetting({'common.playBarProgressStyle': $event})")
-    base-checkbox.gap-left(
-      id="setting_basic_playbar_progress_style_middle" name="setting_basic_playbar_progress_style"
-      need :model-value="appSetting['common.playBarProgressStyle']" value="middle" :label="$t('setting__basic_playbar_progress_style_middle')" @update:model-value="updateSetting({'common.playBarProgressStyle': $event})")
-    base-checkbox.gap-left(
-      id="setting_basic_playbar_progress_style_full" name="setting_basic_playbar_progress_style"
-      need :model-value="appSetting['common.playBarProgressStyle']" value="full" :label="$t('setting__basic_playbar_progress_style_full')" @update:model-value="updateSetting({'common.playBarProgressStyle': $event})")
-
-dd
-  h3#basic_logo_text {{ $t('setting__basic_logo_text') }}
-  div
-    .gap-top.p.small(:class="$style.tipText") {{ $t('setting__basic_logo_text_tip') }}
-    .gap-top
-      base-input(:class="$style.logoInput" :model-value="appSetting['common.logoText']" :placeholder="$t('setting__basic_logo_text_placeholder')" @update:model-value="setLogoText")
-dd
   h3#basic_min_to_tray_btn {{ $t('setting__basic_min_to_tray_btn') }}
   div
     .gap-top
       base-checkbox(id="setting_show_min_to_tray_btn" :model-value="appSetting['common.showMinToTrayBtn']" :label="$t('setting__basic_min_to_tray_btn_enable')" @update:model-value="updateSetting({'common.showMinToTrayBtn': $event})")
+
+dd#basic_startup_view
+  h3 启动视图
+  div
+    div.gap-top(v-for="item in startupViewOptions" :key="item.id")
+      base-checkbox(:id="'setting_startup_view_' + item.id" name="setting_basic_startup_view" need :model-value="appSetting['common.startupView']" :value="item.id" :label="item.label" @update:model-value="updateSetting({'common.startupView': $event})")
 
 ThemeSelectorModal(v-model="isShowThemeSelectorModal")
 ThemeEditModal(v-model="isShowThemeEditModal" :theme-id="editThemeId" @submit="handleRefreshTheme")
@@ -153,7 +140,6 @@ import { langList, useI18n } from '@root/lang'
 import { getSystemFonts } from '@renderer/utils/ipc'
 import { useTimeout } from '@renderer/core/player/timeoutStop'
 import { dialog } from '@renderer/plugins/Dialog'
-import { debounce } from '@common/utils'
 
 import ThemeSelectorModal from './ThemeSelectorModal.vue'
 import ThemeEditModal from './ThemeEditModal/index.vue'
@@ -176,7 +162,7 @@ export default {
   setup() {
     const t = useI18n()
 
-    const showAllTheme = ref(false)
+    const showAllTheme = ref(true)
     const defaultThemesRaw = shallowReactive([])
     const defaultThemes = computed(() => {
       return defaultThemesRaw.map(theme => ({ ...theme, isDefault: true, name: t('theme_' + theme.id) }))
@@ -196,7 +182,7 @@ export default {
     const autoTheme = reactive({})
     const updateAutoTheme = (info) => {
       let light = findTheme(info, appSetting['theme.lightId'])
-      light ??= info.themes.find(theme => theme.id == 'green')
+      light ??= info.themes.find(theme => theme.id == 'zune_pink')
       let dark = findTheme(info, appSetting['theme.darkId'])
       dark ??= info.themes.find(theme => theme.id == 'black')
       autoTheme['--color-primary-theme-light'] = light.config.themeColors['--color-theme']
@@ -384,6 +370,13 @@ export default {
       if (font2) font.push(font2)
       updateSetting({ 'common.font': font.join(', ') })
     }
+    const startupViewOptions = [
+      { id: 'last', label: '记住上次设置' },
+      { id: 'quickplay', label: 'QuickPlay' },
+      { id: 'collection', label: '收藏' },
+      { id: 'market', label: '卖场' },
+      { id: 'live', label: 'Live' },
+    ]
     const fontSizeList = computed(() => {
       return [
         { id: 14, label: t('setting__basic_font_size_14px') },
@@ -396,17 +389,9 @@ export default {
     })
 
 
-    // 🌟 Logo 自定义文本：只允许大写字母，最长 4 个字符，空 = 默认
-    const setLogoText = debounce(value => {
-      let text = String(value).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4)
-      updateSetting({ 'common.logoText': text })
-    }, 500)
-
-
     return {
       appSetting,
       updateSetting,
-      setLogoText,
       userThemes,
       autoTheme,
       showAllTheme,
@@ -436,6 +421,7 @@ export default {
       editThemeId,
       handleEditTheme,
       fontSizeList,
+      startupViewOptions,
     }
   },
 }
@@ -637,10 +623,6 @@ export default {
   opacity: .6;
 }
 
-.logoInput {
-  width: 180px;
-}
-
 .mfPluginItem {
   display: flex;
   flex-flow: row wrap;
@@ -661,5 +643,6 @@ export default {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 
 </style>

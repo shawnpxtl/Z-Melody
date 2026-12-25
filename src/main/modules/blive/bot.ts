@@ -1,4 +1,4 @@
-// 哔哩哔哩直播弹幕点歌机器人（移植自 LX-BLive MusicBot 的弹幕接入与权限部分）
+// 哔哩哔哩直播弹幕点歌机器人（移植自 LX Music Blive Z MusicBot 的弹幕接入与权限部分）
 // 弹幕解析、用户组/冷却/限额判定在主进程完成，判定通过后转发结构化事件给渲染进程处理（搜索、队列、播放）
 import { KeepLiveWS } from 'tiny-bilibili-ws'
 import { sendEvent } from '@main/modules/winMain'

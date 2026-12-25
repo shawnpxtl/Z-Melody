@@ -1,0 +1,55 @@
+// Zune for LX Music — layout tokens and the light recolouring of inherited LX controls.
+:root {
+  --zune-pink: var(--color-primary);
+  --zune-rose: var(--color-primary-light-100);
+  --zune-orange: #ff8b3e;
+  --zune-ink: #1a171a;
+  --zune-copy: #7e797e;
+  --zune-night: #11090f;
+  --zune-header-height: clamp(124px, 8.58vw, 207px);
+  --zune-player-height: clamp(108px, 8.45vw, 204px);
+  --zune-page-pad-x: clamp(48px, 4.73vw, 114px);
+}
+
+.zune-root,
+.zune-root body {
+  background: #11090f;
+}
+
+.zune-app {
+  /* Theme colors (--color-primary*, --color-button-*, --color-font, backgrounds, etc.)
+     are intentionally NOT overridden here so LX's global theme system
+     (window.setTheme on :root) drives the whole app. Default is zune_pink. */
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  color: var(--color-font);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.zune-app .scroll {
+  &::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: rgba(120, 114, 122, .5); border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
+  &::-webkit-scrollbar-thumb:hover { background: var(--color-primary); background-clip: padding-box; border: 2px solid transparent; }
+}
+
+.zune-app ::selection { color: #fff; background: var(--color-primary-alpha-700); }
+
+// If a user opens one of LX's specialised auxiliary tools (equalizer, download
+// picker, live control centre, settings), keep it usable inside the new shell.
+// These routes are secondary to the three redesigned Zune screens, but they
+// should not display beneath the absolute Zune header.
+.zune-app .zune-legacy-page {
+  position: relative;
+  box-sizing: border-box;
+  height: 100%;
+  padding-top: var(--zune-header-height);
+  padding-bottom: var(--zune-player-height);
+  overflow: hidden;
+  background: var(--color-main-background);
+  color: var(--color-font);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zune-app * { scroll-behavior: auto !important; }
+}

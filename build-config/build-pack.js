@@ -1,29 +1,72 @@
 /* eslint-disable no-template-curly-in-string */
 
+const fs = require('fs')
+const path = require('path')
+const { execFileSync } = require('child_process')
 const builder = require('electron-builder')
 const beforePack = require('./build-before-pack')
 const afterPack = require('./build-after-pack')
+
+// Builds created inside restricted sandboxes can inherit a "Low Mandatory
+// Level" NTFS integrity label. An NSIS portable/setup stub launched from such
+// a file runs at low integrity and cannot create its temp folder, so Windows
+// shows "NSIS Error: Error writing temporary file..." unless the user runs it
+// as administrator. Reset the produced Windows executables back to Medium so
+// the artifacts work for normal (non-elevated) users.
+const normalizeWindowsArtifactIntegrity = () => {
+  if (process.platform !== 'win32') return
+  const outputDir = path.resolve(options.directories.output)
+  let files
+  try {
+    files = fs.readdirSync(outputDir).filter(name => /\.(exe|msi)$/i.test(name))
+  } catch {
+    return
+  }
+  for (const file of files) {
+    try {
+      execFileSync('icacls', [path.join(outputDir, file), '/setintegritylevel', 'Medium'], { stdio: 'ignore', windowsHide: true })
+    } catch {}
+  }
+}
+
+// Make new files created in the output directory inherit Medium integrity from
+// the start. The NSIS assisted installer executes the freshly built Setup.exe
+// during packaging; if that intermediate executable was created with a Low
+// label it fails with the same "Error writing temporary file" NSIS error.
+const prepareWindowsOutputDir = () => {
+  if (process.platform !== 'win32') return
+  const outputDir = path.resolve(options.directories.output)
+  try {
+    fs.mkdirSync(outputDir, { recursive: true })
+    execFileSync('icacls', [outputDir, '/setintegritylevel', '(OI)(CI)Medium'], { stdio: 'ignore', windowsHide: true })
+  } catch {}
+}
 
 /**
 * @type {import('electron-builder').Configuration}
 * @see https://www.electron.build/configuration/configuration
 */
 const options = {
-  appId: 'cn.toside.music.blive.desktop',
-  productName: 'LX-music-BLive-Desktop',
+  appId: 'cn.toside.music.blive.z',
+  productName: 'LX-Music-Blive-Z',
   beforePack,
   afterPack,
   // 🌟 独立协议：与原版 LX Music 的 lxmusic:// 协议区分开，避免安装后互相抢占深链
   protocols: {
-    name: 'lx-blive-music-protocol',
+    name: 'lxblivez-protocol',
     schemes: [
-      'lxblivemusic',
+      'lxblivez',
     ],
   },
   directories: {
     buildResources: './resources',
-    output: './build',
+    // 可用 LX_BUILD_OUTPUT 指定临时输出目录，默认仍为 ./build
+    output: process.env.LX_BUILD_OUTPUT || './build',
   },
+  // Native dependencies are already shipped as portable prebuilds (and the
+  // Windows SQLite binary is copied by postinstall), so do not make packaging
+  // depend on a source rebuild or on downloading Electron's node-gyp headers.
+  npmRebuild: false,
   toolsets: {
     appimage: '1.0.3',
   },
@@ -48,11 +91,11 @@ const options = {
     './licenses',
   ],
   publish: [
-    // 🌟 LX-music-BLive-Desktop 独立更新源：更新检查/自动更新指向本项目仓库
+    // 🌟 LX-Music-Blive-Z 独立更新源：更新检查/自动更新指向本项目仓库
     {
       provider: 'github',
-      owner: 'fssdyql',
-      repo: 'LX-music-BLive-desktop',
+      owner: 'shawnpxtl',
+      repo: 'lx-music-blive-z',
     },
   ],
 }
@@ -73,7 +116,7 @@ const winOptions = {
     // differentialPackage: true,
     license: './licenses/license.rtf',
     // 🌟 独立快捷方式名，避免覆盖原版 LX Music 的快捷方式
-    shortcutName: 'LX BLive Music',
+    shortcutName: 'LX Music Blive Z',
   },
 }
 /**
@@ -92,11 +135,11 @@ const linuxOptions = {
       // https://specifications.freedesktop.org/desktop-entry-spec/latest/example.html
       // https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html#desktop-files
       entry: {
-        Name: 'LX BLive Music',
-        'Name[zh_CN]': 'LX BLive Music',
-        'Name[zh_TW]': 'LX BLive Music',
+        Name: 'LX Music Blive Z',
+        'Name[zh_CN]': 'LX Music Blive Z',
+        'Name[zh_TW]': 'LX Music Blive Z',
         Encoding: 'UTF-8',
-        MimeType: 'x-scheme-handler/lxblivemusic',
+        MimeType: 'x-scheme-handler/lxblivez',
         StartupNotify: 'false',
       },
     },
@@ -136,7 +179,7 @@ const macOptions = {
         path: '/Applications',
       },
     ],
-    title: 'LX BLive Music v${version}',
+    title: 'LX Music Blive Z v${version}',
   },
 }
 
@@ -276,11 +319,13 @@ const createTarget = {
  * @param {'onTagOrDraft' | 'always' | 'never'} publishType 发布类型
  */
 const build = async(target, arch, packageType, publishType) => {
+  prepareWindowsOutputDir()
   if (target == 'dir') {
     await builder.build({
       dir: true,
       config: { ...options, ...winOptions, ...linuxOptions, ...macOptions },
     })
+    normalizeWindowsArtifactIntegrity()
     return
   }
   const targetInfo = createTarget[target](arch, packageType)
@@ -294,6 +339,7 @@ const build = async(target, arch, packageType, publishType) => {
     armv7l: arch == 'armv7l',
     config: { ...options, ...targetInfo.options },
   })
+  normalizeWindowsArtifactIntegrity()
   // .then((result) => {
   //   console.log(JSON.stringify(result))
   // })

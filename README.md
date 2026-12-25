@@ -1,12 +1,14 @@
-<p align="center"><img width="200" src="./doc/images/icon.png" alt="lx-music-blive logo"></p>
+<p align="center"><img width="200" src="./doc/images/icon.png" alt="lx-music-blive-z logo"></p>
 
-<h1 align="center">LX Music BLive 桌面版</h1>
+<h1 align="center">LX Music Blive Z 桌面版</h1>
+
+<p align="center"><b>本播放器基于 lx-music-blive 修改，目的是高仿 ZUNE 的 UI，原有上游内容与功能完整保留。</b></p>
 
 <p align="center">一个基于 Electron & Vue 开发的音乐软件，在 <a href="https://github.com/lyswhut/lx-music-desktop">LX Music 桌面版</a> 的基础上加入了 <b>多平台直播间弹幕点歌</b>、<b>专辑与歌手搜索</b>、<b>播放记录</b>、<b>MusicFree 插件框架</b>、<b>五平台账号登录</b> 等大量增强功能</p>
 
 <p align="center">
-  <a href="https://github.com/fssdyql/LX-music-BLive-desktop/releases"><img src="https://img.shields.io/github/v/release/fssdyql/LX-music-BLive-desktop?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC" alt="release"></a>
-  <a href="https://github.com/fssdyql/LX-music-BLive-desktop/releases"><img src="https://img.shields.io/github/downloads/fssdyql/LX-music-BLive-desktop/total?label=%E4%B8%8B%E8%BD%BD%E9%87%8F" alt="downloads"></a>
+  <a href="https://github.com/shawnpxtl/lx-music-blive-z/releases"><img src="https://img.shields.io/github/v/release/shawnpxtl/lx-music-blive-z?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC" alt="release"></a>
+  <a href="https://github.com/shawnpxtl/lx-music-blive-z/releases"><img src="https://img.shields.io/github/downloads/shawnpxtl/lx-music-blive-z/total?label=%E4%B8%8B%E8%BD%BD%E9%87%8F" alt="downloads"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="license"></a>
 </p>
 
@@ -14,9 +16,11 @@
 
 ## 说明
 
+本播放器基于 **lx-music-blive** 修改，目的是高仿 **ZUNE 的 UI**；原来的上游内容与功能均完整保留。
+
 本项目是 [lx-music-desktop](https://github.com/lyswhut/lx-music-desktop) 的第三方增强版本，沿用原版的核心播放和歌单功能，并整合了 [ikun-music-desktop](https://github.com/Huibq/ikun-music-desktop) 的更高音质支持。
 
-当前版本：**BLive v0.2.6**，已同步上游 lx-music-desktop **v2.12.7** 的相关更新。[本次更新说明](./publish/RELEASE-v0.2.6.md) · [完整更新记录](./CHANGELOG.md)
+当前版本：**LX Music Blive Z v0.2.6**，已同步上游 lx-music-desktop **v2.12.7** 的相关更新。[本次更新说明](./publish/RELEASE-v0.2.6.md) · [完整更新记录](./CHANGELOG.md)
 
 移植到手机的新项目 [FS-Music](https://github.com/fssdyql/LX-Music-FlowSync-Mobile) 已发行。
 
@@ -32,11 +36,15 @@
 - Windows 7 及以上（目前仅构建并测试了 Windows x64 版）
 - Linux / macOS（继承自上游，未充分测试，暂不提供构建）
 
-数据存储目录为 `%APPDATA%/lx-blive-desktop`，与官方版（`%APPDATA%/lx-music-desktop`）**相互独立，可共存安装、互不影响**。
+数据存储目录为 `%APPDATA%/lx-music-blive-z`，与官方版（`%APPDATA%/lx-music-desktop`）**相互独立，可共存安装、互不影响**。
 
 ## 📥 下载安装
 
-前往 [Releases 发布页](https://github.com/fssdyql/LX-music-BLive-desktop/releases) 下载最新版安装包。Windows 64 位用户请选择 `LX-music-BLive-Desktop-v0.2.6-x64-Setup.exe`，直接运行安装即可。`latest.yml` 供自动更新使用，无需手动打开。
+前往 [Releases 发布页](https://github.com/shawnpxtl/lx-music-blive-z/releases) 下载最新版。Windows 64 位用户可选择：
+- **安装版**：`LX-Music-Blive-Z-v0.2.6-x64-Setup.exe`，运行后按向导安装。
+- **单文件便携版**：`LX-Music-Blive-Z-v0.2.6-x64-portable.exe`，无需安装，双击直接运行。
+
+`latest.yml` 供自动更新使用，无需手动打开。
 
 软件内置更新检查与自动更新（设置 → 软件更新），更新源即本仓库的 Releases。
 
@@ -164,7 +172,7 @@
 
 ## 用户界面
 
-<p><img width="100%" src="./doc/images/app.png" alt="lx-music-blive desktop UI"></p>
+<p><img width="100%" src="./doc/images/app.png" alt="lx-music-blive-z desktop UI"></p>
 
 ## 原版功能
 
@@ -186,7 +194,7 @@ npm run pack        # 在 Windows 上构建 x64 安装包
 
 ## 反馈与交流
 
-遇到问题欢迎提交 [Issues](https://github.com/fssdyql/LX-music-BLive-desktop/issues)。
+遇到问题欢迎提交 [Issues](https://github.com/shawnpxtl/lx-music-blive-z/issues)。
 
 ## 致谢
 

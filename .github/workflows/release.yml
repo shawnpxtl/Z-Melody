@@ -15,7 +15,7 @@ env:
 
 jobs:
   Windows:
-    if: startsWith(github.event.head_commit.message, '发布 BLive v0.2.6：')
+    if: startsWith(github.event.head_commit.message, '发布 LX Music Blive Z v0.2.6：')
     name: Windows
     runs-on: windows-latest
     steps:
@@ -55,7 +55,7 @@ jobs:
           const changelog = fs.readFileSync('CHANGELOG.md', 'utf8').replace(/\r\n/g, '\n');
 
           const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const headerRe = new RegExp(`^## \\[${escaped}\\] BLive - \\d{4}-\\d{2}-\\d{2}[^\\n]*(?:\\n|$)`, 'm');
+          const headerRe = new RegExp(`^## \\[${escaped}\\] LX Music Blive Z - \\d{4}-\\d{2}-\\d{2}[^\\n]*(?:\\n|$)`, 'm');
           const match = changelog.match(headerRe);
 
           let notes = '';

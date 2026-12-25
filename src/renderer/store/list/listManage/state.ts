@@ -3,6 +3,15 @@ import { markRaw, reactive } from '@common/utils/vueTools'
 
 export const allMusicList: Map<string, LX.Music.MusicInfo[]> = markRaw(new Map())
 
+// 列表内容（增删歌曲等）变更计数：allMusicList 为 markRaw，原地 splice 不触发视图更新，需靠此计数驱动刷新
+export const listChangeVersions: Record<string, number> = reactive({})
+export const bumpListChangeVersion = (ids: string[]) => {
+  for (const id of ids || []) {
+    if (!id) continue
+    listChangeVersions[id] = (listChangeVersions[id] || 0) + 1
+  }
+}
+
 export const defaultList = markRaw<LX.List.MyDefaultListInfo>({
   id: LIST_IDS.DEFAULT,
   name: 'list__name_default',

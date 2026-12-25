@@ -5,8 +5,8 @@
     <main v-if="html" class="scroll" :class="[$style.main, { 'select': selection }]" v-html="message" />
     <main v-else class="scroll" :class="[$style.main, { 'select': selection }]">{{ message }}</main>
     <footer :class="$style.footer">
-      <Btn v-if="showCancel" :class="$style.btn" @click="handleCancel">{{ cancelBtnText }}</Btn>
-      <Btn :class="$style.btn" @click="handleComfirm">{{ confirmBtnText }}</Btn>
+      <Btn v-if="showCancel" :class="[$style.btn, $style.cancelBtn]" @click="handleCancel">{{ cancelBtnText }}</Btn>
+      <Btn :class="[$style.btn, $style.confirmBtn]" @click="handleComfirm">{{ confirmBtnText }}</Btn>
     </footer>
   </Modal>
 </template>
@@ -79,20 +79,41 @@ export default {
 .main {
   flex: auto;
   min-height: 40px;
-  padding: 15px 15px 0;
+  padding: 24px 26px 0;
   font-size: 14px;
   // max-width: 320px;
-  min-width: 220px;
-  line-height: 1.5;
+  min-width: 260px;
+  max-width: 480px;
+  line-height: 1.6;
+  color: #1c181c;
   white-space: pre-line;
 }
 
 .footer {
   flex: none;
-  padding: 15px;
+  padding: 22px 26px 24px;
   display: flex;
   flex-flow: row nowrap;
   justify-content: flex-end;
-  gap: 15px;
+  gap: 12px;
+}
+.btn {
+  min-width: 96px;
+  height: 36px;
+  padding: 0 18px;
+  font-size: 14px;
+  border-radius: 0;
+}
+.cancelBtn {
+  background-color: #fff;
+  color: #4b444c;
+  border: 1px solid #d8d1d8;
+  &:hover { background-color: #faf7fa; border-color: #c4bcc4; }
+}
+.confirmBtn {
+  background-color: var(--color-primary);
+  color: #fff;
+  border: 1px solid var(--color-primary);
+  &:hover { background-color: var(--color-primary-dark-100); border-color: var(--color-primary-dark-100); }
 }
 </style>

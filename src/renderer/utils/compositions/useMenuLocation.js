@@ -70,12 +70,27 @@ export default ({ visible, location, onHide }) => {
     // })
   }, { deep: true })
 
+  const handleKeyDown = (event) => {
+    if (show && event.key === 'Escape') onHide()
+  }
+
+  // 捕获阶段处理右键：新右键目标打开新菜单前，先关闭其它已打开的菜单
+  const handleDocContextMenu = (event) => {
+    if (!show) return
+    if (event.target == dom_menu.value || dom_menu.value.contains(event.target)) return
+    onHide()
+  }
+
   onMounted(() => {
     document.addEventListener('click', handleDocumentClick)
+    document.addEventListener('keydown', handleKeyDown)
+    document.addEventListener('contextmenu', handleDocContextMenu, true)
   })
 
   onBeforeUnmount(() => {
     document.removeEventListener('click', handleDocumentClick)
+    document.removeEventListener('keydown', handleKeyDown)
+    document.removeEventListener('contextmenu', handleDocContextMenu, true)
   })
 
   return {

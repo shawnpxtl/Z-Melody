@@ -27,7 +27,7 @@
         :page="view.page" :limit="view.data.limit" :total="view.data.total"
         check-api-source @play-list="play" @toggle-page="go"
       />
-      <SongList v-else ref="cards" catalog :visible-source="view.source === 'all'" :list-info="view.data" @select="open" @toggle-page="go" />
+      <SongList v-else ref="cards" catalog :visible-source="view.source === 'all'" :list-info="view.data" :pin-kind="view.kind === 'album' ? 'album' : view.kind === 'artist' ? 'none' : 'playlist'" @select="open" @toggle-page="go" />
     </div>
   </div>
 </template>

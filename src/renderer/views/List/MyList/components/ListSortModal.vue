@@ -1,5 +1,5 @@
 <template>
-  <material-modal :show="visible" teleport="#view" bg-close @close="closeModal" @after-leave="handleAfterLeave">
+  <material-modal :show="visible" :teleport="teleport" bg-close @close="closeModal" @after-leave="handleAfterLeave">
     <main class="scroll" :class="$style.main">
       <div :class="$style.header">
         <h2>{{ listName }}</h2>
@@ -87,6 +87,10 @@ export default {
     listInfo: { // { id: '', name: '' }
       type: Object,
       required: true,
+    },
+    teleport: {
+      type: String,
+      default: '#view',
     },
   },
   emits: ['update:visible'],

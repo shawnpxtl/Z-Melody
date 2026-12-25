@@ -2,7 +2,7 @@
 dt#about {{ $t('setting__about') }}
 dd
   .p.small
-    strong.hover.underline(:aria-label="$t('setting__click_open')" @click="openUrl('https://github.com/fssdyql/LX-music-BLive-desktop')") LX-music-BLive-Desktop
+    strong.hover.underline(:aria-label="$t('setting__click_open')" @click="openUrl('https://github.com/shawnpxtl/lx-music-blive-z')") LX Music Blive Z
     | &nbsp;{{ $t('setting__about_intro') }}
   .p.small
     strong {{ $t('setting__about_free') }}
@@ -22,7 +22,7 @@ dd
   br
   .p.small
     | {{ $t('setting__about_project') }}&nbsp;
-    span.hover.underline(:aria-label="$t('setting__click_open')" @click="openUrl('https://github.com/fssdyql/LX-music-BLive-desktop')") https://github.com/fssdyql/LX-music-BLive-desktop
+    span.hover.underline(:aria-label="$t('setting__click_open')" @click="openUrl('https://github.com/shawnpxtl/lx-music-blive-z')") https://github.com/shawnpxtl/lx-music-blive-z
   br
   .p.small
     | {{ $t('setting__about_author') }}&nbsp;

@@ -1,4 +1,4 @@
-# LX Music BLive v0.2.3：高级均衡器与播放过渡
+# LX Music Blive Z v0.2.3：高级均衡器与播放过渡
 
 这一版可以用同一段音乐对比两套 EQ 配置，也可以跳过曲末的空白，让切歌、暂停和恢复更平滑。原有的普通均衡器和预设仍然保留，新功能默认关闭。
 
@@ -10,7 +10,7 @@
 - 支持自动增益补偿、输出限幅或软削波、2× / 4× 过采样和可选 M/S 处理。
 - 每一段都可以 Solo、静音或旁路。所有均衡参数来自 JSON，不提供频段编辑器或可拖动节点。
 
-[JSON 格式和使用说明](https://github.com/fssdyql/LX-music-BLive-desktop/blob/v0.2.3/doc/advanced-eq.md) · [示例配置](https://raw.githubusercontent.com/fssdyql/LX-music-BLive-desktop/v0.2.3/doc/advanced-eq.example.json)
+[JSON 格式和使用说明](https://github.com/fssdyql/LX-Music-Blive-Z/blob/v0.2.3/doc/advanced-eq.md) · [示例配置](https://raw.githubusercontent.com/fssdyql/LX-Music-Blive-Z/v0.2.3/doc/advanced-eq.example.json)
 
 ## 播放设置
 

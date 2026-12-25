@@ -67,7 +67,7 @@ const httpGet = async(url: string, headers: Record<string, string>): Promise<any
   })
 }
 
-// 读取内嵌哔哩哔哩网页的登录 Cookie（JSON 数组格式，与 LX-BLive 的 cookie 格式兼容）
+// 读取内嵌哔哩哔哩网页的登录 Cookie（JSON 数组格式，与 LX Music Blive Z 的 cookie 格式兼容）
 // 注意：不能给 cookies.get 传裸域名过滤 —— 站点的 Cookie 多以 `.bilibili.com` 落库，
 // 传 'bilibili.com' 会全部匹配不到（同 winMain/rendererEvent/accountLogin.ts 的做法）。
 export const getWebCookies = async(): Promise<Array<{ name: string, value: string }>> => {

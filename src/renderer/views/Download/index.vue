@@ -1,8 +1,5 @@
 <template>
   <div :class="$style.download">
-    <div :class="$style.header">
-      <base-tab v-model="activeTab" :class="$style.tab" :list="tabs" />
-    </div>
     <div :class="$style.content">
       <div class="thead" :class="$style.thead">
         <table>
@@ -264,6 +261,10 @@ export default {
   height: 100%;
   display: flex;
   flex-flow: column nowrap;
+  box-sizing: border-box;
+  padding-top: var(--zune-header-height);
+  padding-bottom: var(--zune-player-height);
+  background: #fff;
 
   :global(.list-item) {
     &.active {
@@ -315,4 +316,3 @@ export default {
 }
 
 </style>
-

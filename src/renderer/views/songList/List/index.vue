@@ -1,30 +1,15 @@
 <template>
   <div :class="$style.container">
-    <div :class="$style.header">
-      <div :class="$style.left">
-        <tag-list :source="source" :tag-id="tagId" :sort-id="sortId" />
-        <sort-tab :source="source" :tag-id="tagId" :sort-id="sortId" />
-      </div>
-      <base-btn :class="$style.btn" outline min @click="visibleOpenSongListModal = true">{{ $t('songlist__import_input_show_btn') }}</base-btn>
-      <base-selection :model-value="source" :class="$style.select" :list="sourceList" item-key="id" item-name="name" @update:model-value="handleToggleSource" />
-    </div>
     <list-view :source="source" :tag-id="tagId" :sort-id="sortId" :page="page" />
-    <open-list-modal v-model="visibleOpenSongListModal" :source-list="sourceList" />
   </div>
 </template>
 
 <script lang="ts">
-import { computed, ref } from '@common/utils/vueTools'
+import { ref } from '@common/utils/vueTools'
 import { getSongListSetting, setSongListSetting } from '@renderer/utils/data'
-import TagList from './components/TagList.vue'
-import SortTab from './components/SortTab.vue'
-import OpenListModal from './components/OpenListModal.vue'
 import ListView from './ListView.vue'
-import { sources, listInfo, isVisibleListDetail } from '@renderer/store/songList/state'
-import { sourceNames } from '@renderer/store'
-import { appSetting } from '@renderer/store/setting'
-import { bliveState } from '@renderer/store/blive'
-import { useRoute, useRouter } from '@common/utils/vueRouter'
+import { listInfo } from '@renderer/store/songList/state'
+import { setVisibleListDetail } from '@renderer/store/songList/action'
 
 const source = ref<LX.OnlineSource>('kw')
 const tagId = ref<string>('')
@@ -45,10 +30,10 @@ const verifyQueryParams = async function(this: any, to: { query: Query, path: st
   let _sortId = to.query.sortId
   let _page: string | undefined = to.query.page
 
-  if (isVisibleListDetail.value) {
-    next({ path: '/songList/detail', query: {} })
-    return
-  } else if (_source == null) {
+  // Zune 卖场顶栏可随时切换「歌单 / 下载 / 排行榜」等标签，进入歌单广场时必须真正进入广场，
+  // 不能像原版侧栏那样被 isVisibleListDetail 残留标志强制弹回详情页。
+  setVisibleListDetail(false)
+  if (_source == null) {
     if (listInfo.key) {
       _source = listInfo.source
       _tagId = listInfo.tagId
@@ -79,48 +64,16 @@ const verifyQueryParams = async function(this: any, to: { query: Query, path: st
 
 export default {
   components: {
-    TagList,
-    SortTab,
     ListView,
-    OpenListModal,
   },
   beforeRouteEnter: verifyQueryParams,
   beforeRouteUpdate: verifyQueryParams,
   setup() {
-    const visibleOpenSongListModal = ref(false)
-
-    // 🌟 任务1：MF 框架下右上角来源下拉列出 MF 插件平台（id 形如 mf__<platform>），双框架两者都列出
-    // 🌟 任务2：不支持歌单广场（getRecommendSheetsByTag/getMusicSheetInfo）的插件不在此显示
-    const sourceList = computed(() => {
-      const mode = appSetting['blive.mode']
-      const mfList = bliveState.mfPlugins.length && mode != 'lx'
-        ? bliveState.mfPlugins.filter(p => !p.supports || p.supports.songList).map(p => ({ id: `mf__${p.platform}`, name: p.platform }))
-        : []
-      const lxList = sources.map(s => ({ id: s, name: sourceNames.value[s] }))
-      if (mode == 'mf' && mfList.length) return mfList
-      return mode == 'dual' ? [...lxList, ...mfList] : lxList
-    })
-    const router = useRouter()
-    const route = useRoute()
-    const handleToggleSource = (id: LX.OnlineSource) => {
-      if (id == source.value) return
-      void router.replace({
-        path: route.path,
-        query: {
-          source: id,
-          tagId: '',
-        },
-      })
-    }
-
     return {
       source,
       tagId,
       sortId,
       page,
-      sourceList,
-      handleToggleSource,
-      visibleOpenSongListModal,
     }
   },
 }
@@ -134,6 +87,10 @@ export default {
   display: flex;
   flex-flow: column nowrap;
   position: relative;
+  box-sizing: border-box;
+  padding-top: var(--zune-header-height);
+  padding-bottom: var(--zune-player-height);
+  background: #fff;
 }
 .header {
   flex: none;

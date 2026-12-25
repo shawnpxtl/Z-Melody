@@ -1,5 +1,8 @@
 import { computed, ref } from '@common/utils/vueTools'
 
+// 顶栏卖场子导航与下载页共用同一个任务筛选状态
+const activeTab = ref('all')
+
 export default () => {
   const tabs = computed(() => {
     return [
@@ -25,8 +28,6 @@ export default () => {
       },
     ]
   })
-  const activeTab = ref('all')
-
   // const setActiveTab = (tab) => {
   //   activeTab.value = tab
   // }

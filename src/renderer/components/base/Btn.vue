@@ -32,15 +32,17 @@ export default {
 
 .btn {
   display: inline-block;
-  border: none;
-  border-radius: @form-radius;
+  border: 1px solid transparent;
+  border-radius: 0;
   cursor: pointer;
-  padding: 8px 15px;
+  padding: 7px 14px;
   color: var(--color-button-font);
   outline: none;
   transition: background-color 0.2s ease;
   background-color: var(--color-button-background);
-  font-size: 14px;
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-size: 13px;
+  -webkit-app-region: no-drag;
   &[disabled] {
     opacity: .4;
     cursor: default;

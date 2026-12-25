@@ -2,7 +2,7 @@
   <div :class="$style.container">
     <div v-show="!props.listInfo.noItemLabel" ref="dom_list_ref" :class="$style.listContent" class="scroll">
       <ul>
-        <li v-for="item in props.listInfo.list" :key="item.id" :class="$style.item" @click="toDetail(item)">
+        <li v-for="item in props.listInfo.list" :key="item.id" :class="$style.item" @click="toDetail(item)" @contextmenu="openCardMenu($event, item)">
           <div :class="$style.image">
             <img :class="$style.img" loading="lazy" decoding="async" :src="item.img">
           </div>
@@ -30,22 +30,65 @@
         <p v-text="props.listInfo.noItemLabel" />
       </div>
     </transition>
+    <base-menu v-model="cardMenuShow" :menus="cardMenus" :xy="cardMenuLoc" item-name="name" @menu-click="onCardMenuClick" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from '@common/utils/vueTools'
+import { computed, reactive, ref } from '@common/utils/vueTools'
 import type { ListInfo, ListInfoItem } from '@renderer/store/songList/state'
 import { useRoute, useRouter } from '@common/utils/vueRouter'
+import { pinCatalogAlbumToQuickPlay, pinOnlineListToQuickPlay, PIN_MENU_LABEL } from '@renderer/components/zune/quickPlayPins'
 
 
 const props = withDefaults(defineProps<{
   listInfo: ListInfo
   catalog?: boolean
   visibleSource?: boolean
+  pinKind?: string
 }>(), {
   visibleSource: false,
+  pinKind: 'playlist',
 })
+
+const cardMenuShow = ref(false)
+const cardMenuLoc = reactive({ x: 0, y: 0 })
+const cardMenuTarget = ref<ListInfoItem | null>(null)
+const cardMenus = computed(() => {
+  const items: Array<{ name: string, action: string }> = [
+    { name: props.pinKind === 'album' ? '查看专辑' : '打开歌单详情', action: 'open' },
+  ]
+  if (props.pinKind !== 'none') items.push({ name: PIN_MENU_LABEL, action: 'pinQuickPlay' })
+  return items
+})
+const openCardMenu = (event: MouseEvent, item: ListInfoItem) => {
+  event.preventDefault()
+  event.stopPropagation()
+  cardMenuTarget.value = item
+  cardMenuLoc.x = event.pageX
+  cardMenuLoc.y = event.pageY
+  cardMenuShow.value = true
+}
+const onCardMenuClick = (menu: { action?: string }) => {
+  cardMenuShow.value = false
+  const target = cardMenuTarget.value
+  if (!menu || !target) return
+  if (menu.action === 'open') {
+    toDetail(target)
+  } else if (menu.action === 'pinQuickPlay') {
+    if (props.pinKind === 'album') {
+      pinCatalogAlbumToQuickPlay(target as unknown as Record<string, unknown>)
+    } else {
+      pinOnlineListToQuickPlay({
+        id: target.id as string | number,
+        source: target.source as string,
+        name: target.name,
+        img: target.img,
+        author: target.author,
+      })
+    }
+  }
+}
 
 const router = useRouter()
 const route = useRoute()

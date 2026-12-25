@@ -198,59 +198,75 @@ export default {
 @import '@renderer/assets/styles/layout.less';
 
 .right {
-  flex: 0 0 60%;
-  // padding: 0 30px;
-  position: relative;
-  transition: flex-basis @transition-normal;
+  position: absolute;
+  z-index: 3;
+  top: clamp(112px, 8.8vw, 210px);
+  bottom: clamp(128px, 9.8vw, 230px);
+  left: clamp(285px, 29.5vw, 680px);
+  right: clamp(28px, 4vw, 110px);
+  pointer-events: auto;
+}
+@media (max-width: 760px) {
+  .right { left: 196px; right: 20px; top: 96px; }
 }
 .lyric {
   text-align: center;
   height: 100%;
   overflow: hidden;
-  font-size: var(--playDetail-lrc-font-size, 16px);
-  -webkit-mask-image: linear-gradient(transparent 0%, #fff 20%,  #fff 80%, transparent 100%);
+  font-size: calc(var(--playDetail-lrc-font-size, 16px) * 1.24);
+  -webkit-mask-image: linear-gradient(transparent 0%, rgba(0, 0, 0, .4) 8%, #000 23%, #000 42%, rgba(0, 0, 0, .62) 57%, rgba(0, 0, 0, .26) 70%, rgba(0, 0, 0, .08) 82%, transparent 94%);
   cursor: grab;
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  -webkit-font-smoothing: antialiased;
   &.draging {
     cursor: grabbing;
   }
   :global {
     .font-lrc {
-      color: var(--color-450);
+      color: rgba(226, 224, 237, .38);
+      font-weight: 300;
+      letter-spacing: .026em;
+      text-shadow: 0 1px 12px rgba(1, 6, 11, .58);
     }
     .line-content {
-      line-height: 1.2;
-      padding: calc(var(--playDetail-lrc-font-size, 16px) / 2) 1px;
+      line-height: 1.36;
+      padding: calc(var(--playDetail-lrc-font-size, 16px) * .31) clamp(10px, .9vw, 22px);
       overflow-wrap: break-word;
-      color: var(--color-450);
-      transition: @transition-normal;
-      transition-property: padding;
+      color: rgba(226, 224, 237, .38);
+      transition: color .42s ease, padding .42s ease, opacity .42s ease;
+      opacity: .78;
 
       .extended {
-        font-size: 0.8em;
-        margin-top: 5px;
+        font-size: 0.72em;
+        margin-top: 4px;
+        letter-spacing: .035em;
+        color: rgba(235, 229, 240, .61);
       }
       &.line-mode {
         .font-lrc {
-          transition: @transition-fast;
-          transition-property: font-size, color;
+          transition: color .42s ease, text-shadow .42s ease, font-size .42s ease;
         }
       }
+      &.played {
+        opacity: .68;
+        .font-lrc { color: rgba(226, 224, 237, .48); }
+      }
+      &.active { opacity: 1; }
       &.line-mode.active .font-lrc, &.font-mode.played .font-lrc {
-        color: var(--color-primary-dark-200);
+        color: var(--color-primary);
+        font-weight: 500;
+        text-shadow: 0 0 22px var(--color-primary-alpha-600), 0 2px 10px rgba(0, 0, 0, .65);
       }
       &.font-mode .extended .font-lrc {
         transition: @transition-slow;
-        transition-property: font-size, color;
+        transition-property: color;
       }
 
       &.font-mode .line > .font-lrc {
         > span {
-          transition: @transition-normal;
-          transition-property: font-size;
-          font-size: 1em;
           background-repeat: no-repeat;
-          background-color: var(--color-450);
-          background-image: -webkit-linear-gradient(top, var(--color-primary-dark-200), var(--color-primary-dark-200));
+          background-color: rgba(226, 224, 237, .38);
+          background-image: linear-gradient(90deg, var(--color-primary) 0%, var(--color-primary-light-100) 50%, var(--color-primary-light-200) 100%);
           -webkit-text-fill-color: transparent;
           -webkit-background-clip: text;
           background-size: 0 100%;
@@ -294,8 +310,8 @@ export default {
   pointer-events: none;
   // opacity: .5;
   .line {
-    border-top: 2px dotted var(--color-primary-dark-100);
-    opacity: .15;
+    border-top: 2px dotted var(--color-primary);
+    opacity: .3;
     margin-right: 30px;
     -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 15%, #fff 100%);
   }
@@ -305,8 +321,8 @@ export default {
     top: -14px;
     line-height: 1.2;
     font-size: 12px;
-    color: var(--color-primary-dark-100);
-    opacity: .7;
+    color: var(--color-primary-light-100);
+    opacity: .9;
   }
   .skipBtn {
     position: absolute;
@@ -338,7 +354,7 @@ export default {
   width: 100%;
   font-size: var(--playDetail-lrc-font-size, 16px);
   z-index: 10;
-  color: var(--color-400);
+  color: rgba(235, 233, 241, .67);
 
   .lyricSelectline {
     padding: calc(var(--playDetail-lrc-font-size, 16px) / 2) 1px;
@@ -352,6 +368,7 @@ export default {
   }
   .lrcActive {
     color: var(--color-primary);
+    text-shadow: 0 0 18px var(--color-primary-alpha-600);
   }
 }
 

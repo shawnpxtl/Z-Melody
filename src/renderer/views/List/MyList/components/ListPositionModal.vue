@@ -1,5 +1,5 @@
 <template>
-  <material-modal :show="!!listId" teleport="#view" bg-close max-width="70%" min-width="200px" @close="close">
+  <material-modal :show="!!listId" :teleport="teleport" bg-close max-width="70%" min-width="200px" @close="close">
     <main :class="$style.main">
       <h2>{{ title[0] }}<span :class="$style.name">{{ source?.name }}</span>{{ title[1] }}</h2>
       <div class="scroll" :class="$style.btnContent">
@@ -23,7 +23,7 @@ import { appSetting } from '@renderer/store/setting'
 import { defaultList, loveList, bliveList, userLists } from '@renderer/store/list/state'
 import { updateUserListPosition } from '@renderer/store/list/action'
 
-const props = defineProps<{ listId: string }>()
+const props = withDefaults(defineProps<{ listId: string, teleport?: string }>(), { teleport: '#view' })
 const emit = defineEmits(['close'])
 const t = useI18n()
 const title = computed(() => t('lists__move_after').split('{name}'))

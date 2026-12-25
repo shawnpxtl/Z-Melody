@@ -6,12 +6,12 @@ import { WIN_MAIN_RENDERER_EVENT_NAME } from '@common/ipcNames'
 
 autoUpdater.logger = log
 autoUpdater.autoDownload = false
-// 🌟 LX-music-BLive-Desktop 独立更新源：检查更新与自动更新均指向本项目的 GitHub Releases
+// 🌟 LX-Music-Blive-Z 独立更新源：检查更新与自动更新均指向本项目的 GitHub Releases
 // （显式设置 FeedURL，避免旧安装包内打包的 app-update.yml 仍指向上游 lx-music-desktop）
 autoUpdater.setFeedURL({
   provider: 'github',
-  owner: 'fssdyql',
-  repo: 'LX-music-BLive-desktop',
+  owner: 'shawnpxtl',
+  repo: 'lx-music-blive-z',
 })
 // autoUpdater.forceDevUpdateConfig = true
 // autoUpdater.autoDownload = false
@@ -131,7 +131,7 @@ export default () => {
 }
 
 const checkUpdate = () => {
-  // 🌟 LX-music-BLive-Desktop 独立更新源：从本项目的 GitHub Releases 检查并自动更新
+  // 🌟 LX-Music-Blive-Z 独立更新源：从本项目的 GitHub Releases 检查并自动更新
   // 由于集合安装包中不包含win arm版，这将会导致arm版更新失败
   if (isWin && process.arch.includes('arm')) {
     handleSendEvent({ type: WIN_MAIN_RENDERER_EVENT_NAME.update_error, info: 'failed' })

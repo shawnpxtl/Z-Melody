@@ -1,4 +1,5 @@
 import { ref, nextTick } from '@common/utils/vueTools'
+import { appSetting } from '@renderer/store/setting'
 
 export default ({ selectedList, list }) => {
   const isShowDownload = ref(false)
@@ -6,6 +7,7 @@ export default ({ selectedList, list }) => {
   const musicInfo = ref(null)
 
   const handleShowDownloadModal = (index, single) => {
+    if (!appSetting['download.enable']) return
     if (selectedList.value.length && !single) {
       isShowDownloadMultiple.value = true
     } else {

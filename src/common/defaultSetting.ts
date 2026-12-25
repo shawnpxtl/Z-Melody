@@ -10,6 +10,8 @@ const defaultSetting: LX.AppSetting = {
   'common.windowSizeId': 3,
   'common.fontSize': 16,
   'common.startInFullscreen': false,
+  'common.startupView': 'quickplay',
+  'common.zunePinkThemeMigrated': false,
   'common.langId': null,
   'common.apiSource': 'temp',
   'common.sourceNameType': 'alias',
@@ -38,6 +40,7 @@ const defaultSetting: LX.AppSetting = {
   'cookie.playWithAccount': true,
 
   'player.startupAutoPlay': false,
+  'miniPlayer.alwaysOnTop': false,
   'player.togglePlayMethod': 'listLoop',
   'player.playQuality': '128k',
   'player.isShowTaskProgess': true,
@@ -172,8 +175,8 @@ const defaultSetting: LX.AppSetting = {
   'openAPI.bindLan': false,
 
   // 'theme.id': 'blue_plus',
-  'theme.id': 'green',
-  'theme.lightId': 'green',
+  'theme.id': 'zune_pink',
+  'theme.lightId': 'zune_pink',
   'theme.darkId': 'black',
 
   'odc.isAutoClearSearchInput': false,
@@ -272,7 +275,6 @@ const defaultSetting: LX.AppSetting = {
 
 // 使用新年皮肤
 if (new Date().getMonth() < 2) {
-  defaultSetting['theme.id'] = 'happy_new_year'
   defaultSetting['desktopLyric.style.lyricPlayedColor'] = 'rgba(255, 57, 71, 1)'
 }
 

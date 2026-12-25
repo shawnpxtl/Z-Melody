@@ -24,6 +24,16 @@ declare global {
       'common.startInFullscreen': boolean
 
       /**
+       * Zune 启动视图：quickplay / collection / market / live
+       */
+      'common.startupView': 'last' | 'quickplay' | 'collection' | 'market' | 'live'
+
+      /**
+       * 默认粉色主题一次性迁移标记
+       */
+      'common.zunePinkThemeMigrated': boolean
+
+      /**
        * 语言id
        */
       'common.langId': I18n['locale'] | null
@@ -121,6 +131,11 @@ declare global {
        * 启动时自动播放歌曲
        */
       'player.startupAutoPlay': boolean
+
+      /**
+       * Mini Player 窗口置顶
+       */
+      'miniPlayer.alwaysOnTop': boolean
 
       /**
        * 切歌模式

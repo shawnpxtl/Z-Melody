@@ -63,8 +63,12 @@ typings/
 
 
 build
-
+build-release
 dist
+
+# Local debug/test artifacts and agent workspace memory
+.runtime/
+.workbuddy/
 
 publish/assets
 

@@ -724,6 +724,13 @@ export const minWindow = () => {
 }
 
 /**
+ * 切换 Mini Player 窗口模式
+ */
+export const setMiniPlayerWindow = (enable: boolean, alwaysOnTop: boolean) => {
+  return rendererInvoke<{ enable: boolean, alwaysOnTop: boolean }, boolean>(WIN_MAIN_RENDERER_EVENT_NAME.set_mini_player, { enable, alwaysOnTop })
+}
+
+/**
  * 最大化窗口
  */
 export const maxWindow = () => {

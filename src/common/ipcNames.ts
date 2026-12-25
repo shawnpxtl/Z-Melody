@@ -86,6 +86,11 @@ const modules = {
     key_down: 'key_down',
     quit: 'quit',
     min_toggle: 'min_toggle',
+    get_max_state: 'get_max_state',
+    window_max_state: 'window_max_state',
+    get_win_state: 'get_win_state',
+    win_state: 'win_state',
+    set_mini_player: 'set_mini_player',
     hide_toggle: 'hide_toggle',
 
     get_other_source: 'get_other_source',

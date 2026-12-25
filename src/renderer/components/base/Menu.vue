@@ -20,10 +20,13 @@
 </template>
 
 <script>
-import { computed } from '@common/utils/vueTools'
+import { computed, watch, onBeforeUnmount } from '@common/utils/vueTools'
 import useMenuLocation from '@renderer/utils/compositions/useMenuLocation'
-
 import { appSetting } from '@renderer/store/setting'
+
+// 全局单例：保证同一时间只存在一个打开的右键/下拉菜单
+let activeMenuToken = null
+let activeMenuClose = null
 
 
 export default {
@@ -66,8 +69,30 @@ export default {
 
     const menuClick = (item) => {
       if (item?.disabled) return
+      if (item) emit('update:modelValue', false)
       emit('menu-click', item)
     }
+
+    const menuToken = {}
+    const closeSelf = () => emit('update:modelValue', false)
+    watch(() => props.modelValue, (val) => {
+      if (val) {
+        const prevClose = activeMenuToken !== menuToken ? activeMenuClose : null
+        activeMenuToken = menuToken
+        activeMenuClose = closeSelf
+        if (prevClose) prevClose()
+      } else if (activeMenuToken === menuToken) {
+        activeMenuToken = null
+        activeMenuClose = null
+      }
+    }, { immediate: true })
+
+    onBeforeUnmount(() => {
+      if (activeMenuToken === menuToken) {
+        activeMenuToken = null
+        activeMenuClose = null
+      }
+    })
 
     return {
       dom_menu,
@@ -84,46 +109,57 @@ export default {
 @import '@renderer/assets/styles/layout.less';
 
 .list {
-  font-size: 12px;
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-size: 13px;
   position: absolute;
   opacity: 0;
   transform: scale(0);
   transform-origin: 0 0 0;
   transition: .14s ease;
   transition-property: transform, opacity;
-  border-radius: @radius-border;
-  background-color: var(--color-content-background);
-  box-shadow: 0 1px 8px 0 rgba(0,0,0,.2);
-  z-index: 10;
+  border-radius: 0;
+  padding: 6px 0;
+  min-width: 164px;
+  background-color: #fff;
+  border: 1px solid #ebe4eb;
+  box-shadow: 0 18px 48px rgba(40, 12, 34, .18), 0 2px 8px rgba(40, 12, 34, .06);
+  z-index: 30000;
   overflow: hidden;
-  // will-change: transform;
+  color: #1c181c;
+  -webkit-app-region: no-drag;
 }
 .listItem {
   cursor: pointer;
-  min-width: 96px;
+  min-width: 164px;
   line-height: 34px;
-  // color: var(--color-button-font);
-  padding: 0 10px;
-  text-align: center;
+  color: #1c181c;
+  padding: 0 18px;
+  text-align: left;
+  letter-spacing: .02em;
+  border-left: 3px solid transparent;
   outline: none;
-  transition: @transition-normal;
-  transition-property: background-color, opacity;
+  transition: background-color .14s ease, color .14s ease, border-color .14s ease;
   box-sizing: border-box;
+  user-select: none;
   .mixin-ellipsis-1();
-  // background-color: var(--color-primary-light-600-alpha-800);
 
   &:hover {
-    background-color: var(--color-primary-background-hover);
+    background-color: var(--color-primary-alpha-900);
+    color: var(--color-primary);
+    border-left-color: var(--color-primary);
   }
   &:active {
-    background-color: var(--color-primary-background-active);
+    background-color: var(--color-primary-alpha-800);
   }
 
   &[disabled] {
     cursor: default;
-    opacity: .4;
+    opacity: .38;
+    color: #6f6970;
     &:hover {
-      background: none !important;
+      background-color: transparent !important;
+      border-left-color: transparent !important;
+      color: #6f6970;
     }
   }
 }

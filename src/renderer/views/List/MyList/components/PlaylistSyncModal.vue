@@ -1,5 +1,5 @@
 <template>
-  <material-modal :show="visible" bg-close teleport="#view" @close="$emit('update:visible', false)">
+  <material-modal :show="visible" bg-close :teleport="teleport" @close="$emit('update:visible', false)">
     <div :class="$style.header">
       <h2>{{ $t('playlist_sync__title') }}</h2>
     </div>
@@ -63,6 +63,10 @@ export default {
     visible: {
       type: Boolean,
       default: false,
+    },
+    teleport: {
+      type: String,
+      default: '#view',
     },
   },
   emits: ['update:visible'],

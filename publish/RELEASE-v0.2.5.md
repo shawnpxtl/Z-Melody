@@ -1,4 +1,4 @@
-# LX Music BLive v0.2.5：单独配置 MusicFree 插件，支持 WebDAV
+# LX Music Blive Z v0.2.5：单独配置 MusicFree 插件，支持 WebDAV
 
 ### 新增
 
@@ -10,4 +10,4 @@
 - 修复 MusicFree 插件读取用户变量时总是得到空值的问题。已安装的插件无需重新导入。密码输入时默认隐藏，保存时保留首尾空格。
 - 配置在本机加密保存，不随常规设置导出。同名插件选择「同时保留」时各自使用独立配置，选择「替换」时沿用原配置。移除插件时一并清除对应配置。
 
-Windows 64 位用户请下载 LX-music-BLive-Desktop-v0.2.5-x64-Setup.exe。latest.yml 供自动更新使用，无需手动下载。
+Windows 64 位用户请下载 LX-Music-Blive-Z-v0.2.5-x64-Setup.exe。latest.yml 供自动更新使用，无需手动下载。

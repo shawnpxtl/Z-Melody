@@ -1,7 +1,8 @@
 {
-  "name": "lx-music-blive-desktop",
+  "name": "lx-music-blive-z",
+  "productName": "LX Music Blive Z",
   "version": "0.2.6",
-  "description": "LX-music-BLive-Desktop：一个免费的直播间弹幕点歌音乐助手，基于洛雪音乐助手（lx-music-desktop）二次开发",
+  "description": "LX-Music-Blive-Z：一个免费的直播间弹幕点歌音乐助手，基于洛雪音乐助手（lx-music-desktop）二次开发",
   "main": "./dist/main.js",
   "scripts": {
     "pack": "node build-config/pack.js && npm run pack:win:setup:x64",
@@ -90,7 +91,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lyswhut/lx-music-desktop.git"
+    "url": "git+https://github.com/shawnpxtl/lx-music-blive-z.git"
   },
   "keywords": [
     "music-player",
@@ -102,9 +103,9 @@
   },
   "license": "Apache-2.0",
   "bugs": {
-    "url": "https://github.com/lyswhut/lx-music-desktop/issues"
+    "url": "https://github.com/shawnpxtl/lx-music-blive-z/issues"
   },
-  "homepage": "https://github.com/lyswhut/lx-music-desktop#readme",
+  "homepage": "https://github.com/shawnpxtl/lx-music-blive-z#readme",
   "devDependencies": {
     "@tsconfig/recommended": "^1.0.14",
     "@types/better-sqlite3": "^7.6.13",

@@ -1,7 +1,7 @@
 <template>
   <teleport :to="teleport">
     <div v-if="showModal" ref="dom_container" :class="$style.container">
-      <transition enter-active-class="animated fadeIn" leave-active-class="animated fadeOut">
+      <transition enter-active-class="zune-modal-mask-in" leave-active-class="zune-modal-mask-out">
         <div v-show="showContent" :class="[$style.modal, {[$style.filter]: filter}]" @click="bgClose && close()">
           <transition :enter-active-class="inClass" :leave-active-class="outClass" @after-enter="$emit('after-enter', $event)" @after-leave="handleAfterLeave">
             <div v-show="showContent" :class="$style.content" :style="contentStyle" @click.stop>
@@ -22,9 +22,7 @@
 </template>
 
 <script>
-import { getRandom } from '@common/utils/common'
 import { nextTick } from '@common/utils/vueTools'
-import { appSetting } from '@renderer/store/setting'
 
 let modalCount = 0
 export default {
@@ -139,8 +137,8 @@ export default {
       //   'slideOutUp',
       //   'hinge',
       // ],
-      inClass: 'animated jackInTheBox',
-      outClass: 'animated slideOutRight',
+      inClass: 'zune-modal-content-in',
+      outClass: 'zune-modal-content-out',
       showModal: false,
       showContent: false,
       modalCount: false,
@@ -203,16 +201,9 @@ export default {
       this.$refs.dom_container?.parentNode.classList.remove('show-modal')
     },
     setRandomAnimation() {
-      if (appSetting['common.randomAnimate']) {
-        const [animIn, animOut] = this.animates[getRandom(0, this.animates.length)]
-        // const [animIn, animOut] = this.animates[this.ai]
-        // if (++this.ai >= this.animates.length) this.ai = 0
-        // console.log(animIn, animOut)
-        // this.inClass = 'animated ' + animIn
-        // this.outClass = 'animated ' + animOut
-        this.inClass = 'animated ' + animIn[getRandom(0, animIn.length)]
-        this.outClass = 'animated ' + animOut[getRandom(0, animOut.length)]
-      }
+      // Zune 统一简洁淡入过渡：不使用随机 3D 入场动画，避免起始透明关键帧卡住导致弹窗不可见
+      this.inClass = 'zune-modal-content-in'
+      this.outClass = 'zune-modal-content-out'
     },
     close() {
       this.$emit('close')
@@ -235,82 +226,92 @@ export default {
   left: 0;
   width: 100%;
   height: 100%;
-  z-index: 99;
+  z-index: 999;
+  -webkit-app-region: no-drag;
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
 }
 
 .modal {
   width: 100%;
   height: 100%;
-  // background-color: rgba(0, 0, 0, .2);
-  // background-color: rgba(255, 255, 255, .6);
-  // background-color: var(--color-primary-light-600-alpha-900);
-  // backdrop-filter: blur(4px);
-  // backdrop-filter: grayscale(70%);
+  background-color: rgba(26, 16, 25, .28);
   display: grid;
   align-items: center;
   justify-items: center;
-  // will-change: transform;
+  -webkit-app-region: no-drag;
 
   &.filter {
-    backdrop-filter: grayscale(70%);
+    backdrop-filter: none;
   }
-
-  // &:before {
-  //   .mixin-after();
-  //   position: absolute;
-  //   left: 0;
-  //   top: 0;
-  //   width: 100%;
-  //   height: 100%;
-  //   background-color: var(--color-000);
-  //   opacity: .6;
-  // }
 }
 
 .content {
   position: relative;
-  border-radius: 4px;
-  box-shadow: 0 0 4px rgba(0, 0, 0, .25);
+  border-radius: 0;
+  border: 1px solid #eee6ec;
+  box-shadow: 0 24px 70px rgba(40, 12, 34, .24);
   overflow: hidden;
-  // max-height: 80%;
-  // max-width: 76%;
   min-width: 220px;
-  position: relative;
   display: flex;
   flex-flow: column nowrap;
   z-index: 100;
-  background-color: var(--color-content-background);
+  background-color: #fff;
+  color: #1c181c;
 }
 
 .header {
-  flex: none;
-  background-color: var(--color-primary-light-100-alpha-100);
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 5;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  height: 18px;
+  justify-content: center;
+  background-color: transparent;
 
   button {
+    width: 30px;
+    height: 30px;
     border: none;
+    border-radius: 0;
     cursor: pointer;
-    padding: 4px 7px;
+    padding: 0;
     background-color: transparent;
-    color: var(--color-primary-dark-500-alpha-500);
+    color: #969296;
     outline: none;
-    transition: background-color 0.2s ease;
-    line-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color .16s ease, background-color .16s ease;
+    -webkit-app-region: no-drag;
 
     svg {
-      height: .7em;
+      width: 14px;
+      height: 14px;
+      display: block;
     }
 
     &:hover {
-      background-color: var(--color-primary-dark-100-alpha-600);
+      color: var(--color-primary);
+      background-color: var(--color-primary-alpha-900);
     }
     &:active {
-      background-color: var(--color-primary-dark-200-alpha-600);
+      color: var(--color-primary-dark-100);
+      background-color: var(--color-primary-alpha-800);
     }
   }
 }
 
+</style>
+
+<style lang="less">
+@keyframes zuneModalMaskIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes zuneModalMaskOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes zuneModalContentIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes zuneModalContentOut { from { opacity: 1; } to { opacity: 0; } }
+
+.zune-modal-mask-in { animation: zuneModalMaskIn .16s ease-out; }
+.zune-modal-mask-out { animation: zuneModalMaskOut .14s ease-in; }
+.zune-modal-content-in { animation: zuneModalContentIn .2s cubic-bezier(.2, .7, .2, 1); }
+.zune-modal-content-out { animation: zuneModalContentOut .14s ease-in; }
 </style>

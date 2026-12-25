@@ -6,6 +6,8 @@ import { WIN_MAIN_RENDERER_EVENT_NAME } from '@common/ipcNames'
 import {
   minimize,
   maximize,
+  isMaximized,
+  getWinState,
   closeWindow,
   showWindow,
   setFullScreen,
@@ -14,6 +16,7 @@ import {
   getCacheSize,
   toggleDevTools,
   setWindowBounds,
+  setMiniPlayerWindow,
   setIgnoreMouseEvents,
   // setThumbnailClip,
   toggleMinimize,
@@ -50,6 +53,8 @@ export default () => {
   mainOn(WIN_MAIN_RENDERER_EVENT_NAME.max, () => {
     maximize()
   })
+  mainHandle(WIN_MAIN_RENDERER_EVENT_NAME.get_max_state, async() => isMaximized())
+  mainHandle(WIN_MAIN_RENDERER_EVENT_NAME.get_win_state, async() => getWinState())
   mainOn(WIN_MAIN_RENDERER_EVENT_NAME.focus, () => {
     showWindow()
   })
@@ -67,6 +72,10 @@ export default () => {
   mainHandle<boolean, boolean>(WIN_MAIN_RENDERER_EVENT_NAME.fullscreen, async({ params: isFullscreen }) => {
     global.lx.event_app.main_window_fullscreen(isFullscreen)
     return setFullScreen(isFullscreen)
+  })
+
+  mainHandle<{ enable: boolean, alwaysOnTop: boolean }, boolean>(WIN_MAIN_RENDERER_EVENT_NAME.set_mini_player, async({ params }) => {
+    return setMiniPlayerWindow(params.enable, params.alwaysOnTop)
   })
 
   // 选择目录

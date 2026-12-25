@@ -16,7 +16,7 @@ dd
     //- 🌟 更新链接：软件项目地址（可前往下载最新版本）
     .p.small.gap-top
       | {{ $t('setting__update_project_link') }}
-      span.hover.underline(:aria-label="$t('setting__click_open')" @click="openUrl('https://github.com/fssdyql/LX-music-BLive-desktop')") https://github.com/fssdyql/LX-music-BLive-desktop
+      span.hover.underline(:aria-label="$t('setting__click_open')" @click="openUrl('https://github.com/shawnpxtl/lx-music-blive-z')") https://github.com/shawnpxtl/lx-music-blive-z
 
     .p.small.gap-top
       | {{ $t('setting__update_latest_label') }}{{ versionInfo.newVersion && versionInfo.newVersion.version != '0.0.0' ? versionInfo.newVersion.version : $t('setting__update_unknown') }}

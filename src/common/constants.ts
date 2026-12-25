@@ -1,5 +1,5 @@
-// 🌟 独立深链协议：与原版 LX Music 区分开，兼容旧的 lxmusic:// 链接
-export const URL_SCHEME_RXP = /^lx(?:blive)?music:\/\//
+// 🌟 独立深链协议：LX Music Blive Z 使用 lxblivez://
+export const URL_SCHEME_RXP = /^lxblivez:\/\//
 
 export const SPLIT_CHAR = {
   DISLIKE_NAME: '@',

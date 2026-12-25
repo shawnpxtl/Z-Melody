@@ -42,10 +42,6 @@ export default {
       })
     },
   },
-  beforeUnmount() {
-    const el = this.$el
-    el.parentNode.removeChild(el)
-  },
   methods: {
     handleGetMaxWidth(left) {
       const containerWidth = document.documentElement.clientWidth
@@ -79,21 +75,20 @@ export default {
 
 .tips {
   position: fixed;
-  // transform: scale(1);
-  line-height: 1.2;
+  line-height: 1.35;
   word-wrap: break-word;
-  padding: 4px 5px;
-  z-index: 10001;
+  padding: 5px 10px;
+  z-index: 29000;
   font-size: 12px;
-  // max-width: 80%;
-  color: var(--color-font);
-  border-radius: 3px;
-  background: var(--color-content-background);
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  color: #1c181c;
+  border-radius: 0;
+  border: 1px solid #ebe4eb;
+  background: #fff;
   overflow: hidden;
   pointer-events: none;
-  // text-align: justify;
-  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.3);
-  white-space: pre-wrap;
+  box-shadow: 0 6px 22px rgba(40, 12, 34, .14);
+  white-space: nowrap;
   box-sizing: border-box;
 }
 

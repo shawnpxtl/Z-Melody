@@ -148,6 +148,13 @@ export const initSetting = async() => {
   }
 
   // console.log(setting)
+  // Zune: 默认主题改为粉色，一次性迁移仍在使用旧默认绿/新年主题的配置
+  if (setting && !(setting as any)['common.zunePinkThemeMigrated']) {
+    if (setting['theme.id'] == 'green' || setting['theme.id'] == 'happy_new_year') setting['theme.id'] = 'zune_pink'
+    if (setting['theme.lightId'] == 'green') setting['theme.lightId'] = 'zune_pink'
+    ;(setting as any)['common.zunePinkThemeMigrated'] = true
+  }
+
   return updateSetting(setting, true)
 }
 
@@ -266,7 +273,7 @@ export const getTheme = () => {
             : `url(${encodePath(joinPath(global.lxDataPath, 'theme_images', theme.config.extInfo['--background-image']))})`
       }
     } else {
-      themeId = global.lx.appSetting['theme.id'] == 'auto' && shouldUseDarkColors ? 'black' : 'green'
+      themeId = global.lx.appSetting['theme.id'] == 'auto' && shouldUseDarkColors ? 'black' : 'zune_pink'
       theme = themes.find(theme => theme.id == themeId) as LX.Theme
     }
   }
