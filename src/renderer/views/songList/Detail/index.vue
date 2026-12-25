@@ -23,7 +23,6 @@
         >
           {{ $t('list__collect') }}
         </base-btn>
-        <base-btn :class="$style.headerRightBtn" @click="handleBack">{{ $t('back') }}</base-btn>
       </div>
     </div>
     <div :class="$style.list">
@@ -34,6 +33,7 @@
         :total="listDetailInfo.total"
         :list="listDetailInfo.list"
         :no-item="listDetailInfo.noItemLabel"
+        context-play
         @play-list="handlePlayList"
         @toggle-page="togglePage"
       />
@@ -166,8 +166,7 @@ export default {
   flex-flow: column nowrap;
   height: 100%;
   box-sizing: border-box;
-  padding-top: var(--zune-header-height);
-  padding-bottom: var(--zune-player-height);
+  padding: var(--zune-header-height) var(--zune-page-pad-x) var(--zune-player-height);
   background: #fff;
 }
 
@@ -179,7 +178,7 @@ export default {
 }
 .songListHeaderLeft {
   flex: none;
-  margin-left: 15px;
+  margin-left: 0;
   height: 100%;
   aspect-ratio: 1 / 1;
   position: relative;
@@ -224,7 +223,7 @@ export default {
   flex: none;
   display: flex;
   align-items: center;
-  padding-right: 15px;
+  padding-right: 0;
 
   .headerRightBtn {
     border-radius: 0;

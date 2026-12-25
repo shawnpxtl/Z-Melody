@@ -1,3 +1,12 @@
+
+// Global font family driven by 设置 -> 基本设置 -> 字体 (common.font)
+:root {
+  --app-font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+}
+html, html.windows, body, body.windows, #root, #container.zune-app {
+  font-family: var(--app-font-family) !important;
+}
+
 // Zune for LX Music — layout tokens and the light recolouring of inherited LX controls.
 :root {
   --zune-pink: var(--color-primary);
@@ -6,7 +15,7 @@
   --zune-ink: #1a171a;
   --zune-copy: #7e797e;
   --zune-night: #11090f;
-  --zune-header-height: clamp(124px, 8.58vw, 207px);
+  --zune-header-height: clamp(86px, 8.15vw, 156px);
   --zune-player-height: clamp(108px, 8.45vw, 204px);
   --zune-page-pad-x: clamp(48px, 4.73vw, 114px);
 }
@@ -20,7 +29,7 @@
   /* Theme colors (--color-primary*, --color-button-*, --color-font, backgrounds, etc.)
      are intentionally NOT overridden here so LX's global theme system
      (window.setTheme on :root) drives the whole app. Default is zune_pink. */
-  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-family: var(--app-font-family);
   color: var(--color-font);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;

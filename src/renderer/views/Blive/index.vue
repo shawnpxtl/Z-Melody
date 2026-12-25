@@ -413,7 +413,7 @@ export default {
   height: 100%;
   border-top: var(--color-list-header-border-bottom);
   box-sizing: border-box;
-  padding-top: clamp(90px, 7vw, 130px);
+  padding-top: var(--zune-header-height);
   padding-bottom: var(--zune-player-height);
 }
 

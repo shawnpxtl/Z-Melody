@@ -154,6 +154,11 @@ export const initSetting = async() => {
     if (setting['theme.lightId'] == 'green') setting['theme.lightId'] = 'zune_pink'
     ;(setting as any)['common.zunePinkThemeMigrated'] = true
   }
+  // 启动视图默认改为「记住上次位置」，一次性迁移既有配置
+  if (setting && !(setting as any)['common.startupViewLastMigrated']) {
+    setting['common.startupView'] = 'last'
+    ;(setting as any)['common.startupViewLastMigrated'] = true
+  }
 
   return updateSetting(setting, true)
 }

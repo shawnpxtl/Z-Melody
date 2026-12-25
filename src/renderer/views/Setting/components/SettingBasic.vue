@@ -114,17 +114,11 @@ dd
     base-checkbox.gap-left(
       v-for="item in controlBtnPositionList" :id="`setting_basic_control_btn_position_${item.id}`" :key="item.id"
       name="setting_basic_control_btn_position" need :model-value="appSetting['common.controlBtnPosition']" :value="item.id" :label="item.name" @update:model-value="updateSetting({'common.controlBtnPosition': $event})")
-dd
-  h3#basic_min_to_tray_btn {{ $t('setting__basic_min_to_tray_btn') }}
-  div
-    .gap-top
-      base-checkbox(id="setting_show_min_to_tray_btn" :model-value="appSetting['common.showMinToTrayBtn']" :label="$t('setting__basic_min_to_tray_btn_enable')" @update:model-value="updateSetting({'common.showMinToTrayBtn': $event})")
-
 dd#basic_startup_view
   h3 启动视图
   div
     div.gap-top(v-for="item in startupViewOptions" :key="item.id")
-      base-checkbox(:id="'setting_startup_view_' + item.id" name="setting_basic_startup_view" need :model-value="appSetting['common.startupView']" :value="item.id" :label="item.label" @update:model-value="updateSetting({'common.startupView': $event})")
+      base-checkbox(:id="'setting_startup_view_' + item.id" name="setting_basic_startup_view" need :model-value="startupViewModel" :value="item.id" :label="item.label" @update:model-value="updateSetting({'common.startupView': $event})")
 
 ThemeSelectorModal(v-model="isShowThemeSelectorModal")
 ThemeEditModal(v-model="isShowThemeEditModal" :theme-id="editThemeId" @submit="handleRefreshTheme")
@@ -370,13 +364,21 @@ export default {
       if (font2) font.push(font2)
       updateSetting({ 'common.font': font.join(', ') })
     }
-    const startupViewOptions = [
-      { id: 'last', label: '记住上次设置' },
-      { id: 'quickplay', label: 'QuickPlay' },
-      { id: 'collection', label: '收藏' },
-      { id: 'market', label: '卖场' },
-      { id: 'live', label: 'Live' },
-    ]
+    // 点歌模式（直播间 blive.enable）关闭时隐藏 Live 启动项；若原选中 Live 则回落到「记住上次位置」
+    const startupViewOptions = computed(() => {
+      const list = [
+        { id: 'last', label: '记住上次位置' },
+        { id: 'quickplay', label: 'QuickPlay' },
+        { id: 'collection', label: '收藏' },
+        { id: 'market', label: '卖场' },
+      ]
+      if (appSetting['blive.enable']) list.push({ id: 'live', label: 'Live' })
+      return list
+    })
+    const startupViewModel = computed(() => {
+      if (appSetting['common.startupView'] === 'live' && !appSetting['blive.enable']) return 'last'
+      return appSetting['common.startupView']
+    })
     const fontSizeList = computed(() => {
       return [
         { id: 14, label: t('setting__basic_font_size_14px') },
@@ -422,6 +424,7 @@ export default {
       handleEditTheme,
       fontSizeList,
       startupViewOptions,
+      startupViewModel,
     }
   },
 }

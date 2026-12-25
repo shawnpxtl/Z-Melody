@@ -6,6 +6,7 @@ import { createUserList, setTempList } from '@renderer/store/list/action'
 import { playList } from '@renderer/core/player/action'
 import { LIST_IDS } from '@common/constants'
 import { toMD5 } from '@renderer/utils'
+import { setPlayContext } from '@renderer/components/zune/playContext'
 
 const getListId = (id: string, source: LX.OnlineSource) => `${source}__${id}`
 
@@ -44,6 +45,7 @@ export const playSongListDetail = async(id: string, source: LX.OnlineSource, lis
   const listId = getListId(id, source)
   if (!list?.length) list = (await getListDetail(id, source, 1)).list
   if (list?.length) {
+    setPlayContext('songlist', listId)
     await setTempList(listId, [...list])
     playList(LIST_IDS.TEMP, index)
     isPlayingList = true
@@ -55,6 +57,7 @@ export const playSongListDetail = async(id: string, source: LX.OnlineSource, lis
       await setTempList(listId, [...fullList])
     }
   } else {
+    setPlayContext('songlist', listId)
     await setTempList(listId, [...fullList])
     playList(LIST_IDS.TEMP, index)
   }

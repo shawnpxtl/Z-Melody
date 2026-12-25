@@ -79,7 +79,7 @@
             <span :class="$style.colAlbum" :title="song.meta?.albumName || ''">{{ song.meta?.albumName || '—' }}</span>
             <span :class="$style.colTime">{{ song.interval || '--:--' }}</span>
           </button>
-          <div v-if="!currentPlSongs.length" :class="$style.plEmpty">这个歌单还没有歌曲</div>
+          <div v-if="!currentPlSongs.length" :class="$style.plEmpty">{{ collectionPlaylistFilter.trim() ? '没有匹配「' + collectionPlaylistFilter.trim() + '」的歌曲' : '这个歌单还没有歌曲' }}</div>
         </div>
       </aside>
     </template>
@@ -111,7 +111,7 @@
         <div v-else-if="collectionTab === 'genre'" :class="$style.emptyState">
           <span :class="$style.emptyOrb"><zune-icon name="disc" :size="36" :stroke-width="1.25" /></span>
           <h2>流派在歌曲收藏中自动归类</h2>
-          <p>Zune 会为您整理流派。请切换到专辑、歌曲或艺术家继续浏览。</p>
+          <p>Z Melody 会为您整理流派。请切换到专辑、歌曲或艺术家继续浏览。</p>
         </div>
         <div v-else :class="$style.emptyState">
           <span :class="$style.emptyOrb"><zune-icon name="disc" :size="36" :stroke-width="1.25" /></span>
@@ -199,6 +199,7 @@ import ZunePlaylistMenu from '@renderer/components/zune/ZunePlaylistMenu.vue'
 import {
   collectionTab,
   selectedPlaylistId,
+  collectionPlaylistFilter,
   customListCovers,
   sourceListCovers,
   setSourceListCover,
@@ -210,6 +211,7 @@ import { getDownloadList } from '@renderer/store/download/action'
 import { getListMusics, getListMusicsFromCache, setTempList } from '@renderer/store/list/action'
 import { listUpdateTimes, listChangeVersions, defaultList, loveList, bliveList, userLists } from '@renderer/store/list/state'
 import { pinGroupAlbumToQuickPlay, groupAlbumPinKey, quickPlayPins, unpinFromQuickPlay, PIN_MENU_LABEL } from '@renderer/components/zune/quickPlayPins'
+import { setPlayContext } from '@renderer/components/zune/playContext'
 import { playList, playListById } from '@renderer/core/player'
 import { isPlay, musicInfo } from '@renderer/store/player/state'
 import { LIST_IDS } from '@common/constants'
@@ -335,7 +337,7 @@ const flashNotice = (message: string) => {
   noticeTimer = setTimeout(() => { notice.value = '' }, 3600)
 }
 
-const playTracks = async(tracks: LX.Music.MusicInfo[], startIndex = 0) => {
+const playTracks = async(tracks: LX.Music.MusicInfo[], startIndex = 0, kind: 'songlist' | 'album' = 'album') => {
   const target = tracks[startIndex]
   if (!target) return
   if (!assertApiSupport(target.source)) {
@@ -343,8 +345,8 @@ const playTracks = async(tracks: LX.Music.MusicInfo[], startIndex = 0) => {
     return
   }
   try {
-    // 专辑/分组播放只进入临时播放队列（temp），不污染试听列表（default），
-    // 同时保证正在播放页背景封面墙对应该专辑/分组的全部歌曲封面。
+    // 专辑/分组或收藏歌曲播放进入临时队列（temp），不写入试听列表（default）
+    setPlayContext(kind, kind === 'album' ? (selectedGroup.value?.title || target.meta?.albumName || '') : '收藏歌曲')
     await setTempList('collection_group_' + Date.now(), tracks as unknown as LX.Music.MusicInfoOnline[])
     playList(LIST_IDS.TEMP, startIndex)
   } catch (err) {
@@ -470,15 +472,21 @@ watch(() => userLists.map(u => `${u.id}:${u.source}:${u.sourceListId}`).join('|'
 watch(() => userLists.map(u => u.id).join(','), () => { void refreshPlaylistCounts() })
 
 const currentPlaylistName = computed(() => playlists.value.find(p => p.id === selectedPlaylistId.value)?.name || '歌单')
-const currentPlSongs = ref<LX.Music.MusicInfo[]>([])
+const rawPlSongs = ref<LX.Music.MusicInfo[]>([])
+// 顶栏「搜索歌单内歌曲...」实时过滤当前打开歌单的歌曲；点击播放/右键菜单均按过滤后索引取歌曲（playListById 按 id 定位原歌单歌曲）
+const currentPlSongs = computed<LX.Music.MusicInfo[]>(() => {
+  const q = collectionPlaylistFilter.value.trim().toLowerCase()
+  if (!q) return rawPlSongs.value
+  return rawPlSongs.value.filter(s => (s.name || '').toLowerCase().includes(q) || (s.singer || '').toLowerCase().includes(q))
+})
 
 const refreshPlaylistSongs = async(id: string) => {
   if (selectedPlaylistId.value !== id) return
-  currentPlSongs.value = cachedSongsOf(id)
+  rawPlSongs.value = cachedSongsOf(id)
   try {
     const fresh = await getListMusics(id)
     playlistCounts.value = { ...playlistCounts.value, [id]: (fresh || []).length }
-    if (selectedPlaylistId.value === id) currentPlSongs.value = [...(fresh || [])] as LX.Music.MusicInfo[]
+    if (selectedPlaylistId.value === id) rawPlSongs.value = [...(fresh || [])] as LX.Music.MusicInfo[]
   } catch (err) {
     console.warn('[zune] load playlist songs failed', id, err)
   }
@@ -490,6 +498,7 @@ const selectPlaylist = (id: string) => {
 }
 const isPlaylistPlaying = (id: string) => isPlay.value && selectedPlaylistId.value === id
 
+watch(selectedPlaylistId, () => { collectionPlaylistFilter.value = '' })
 watch([selectedPlaylistId, () => listUpdateTimes[selectedPlaylistId.value], () => listChangeVersions[selectedPlaylistId.value], () => playlists.value.map(p => p.id).join(',')], () => {
   if (!playlists.value.some(p => p.id === selectedPlaylistId.value)) selectedPlaylistId.value = LIST_IDS.DEFAULT
   void refreshPlaylistSongs(selectedPlaylistId.value)
@@ -515,6 +524,7 @@ const playPlaylistSong = async(listId: string, index: number) => {
   }
   try {
     await getListMusics(listId)
+    setPlayContext('songlist', playlists.value.find(p => p.id === listId)?.name || '')
     playListById(listId, target.id)
   } catch (err) {
     console.warn('[zune] play playlist song failed', err)
@@ -523,6 +533,7 @@ const playPlaylistSong = async(listId: string, index: number) => {
 }
 
 const playPlaylistAll = (listId: string) => {
+  setPlayContext('songlist', playlists.value.find(p => p.id === listId)?.name || '')
   if (listId !== selectedPlaylistId.value) {
     selectedPlaylistId.value = listId
     void refreshPlaylistSongs(listId).then(async() => {
@@ -544,7 +555,7 @@ onMounted(() => {
   void refreshPlaylistCounts()
   if (collectionTab.value === 'songlist') ensurePlaylistListsLoaded()
 })
-onBeforeUnmount(() => { if (noticeTimer) clearTimeout(noticeTimer) })
+onBeforeUnmount(() => { if (noticeTimer) clearTimeout(noticeTimer); collectionPlaylistFilter.value = '' })
 
 // ── 原版 LX 右键菜单接入 ─────────────────────────────────────
 const plSongMenuRef = ref<{ openMenu: (e: MouseEvent, index: number) => void } | null>(null)
@@ -555,7 +566,7 @@ const openPlSongMenu = (event: MouseEvent, index: number) => plSongMenuRef.value
 const openRailSongMenu = (event: MouseEvent, index: number) => railMenuRef.value?.openMenu(event, index)
 const openPlaylistMenu = (event: MouseEvent, listId: string) => plCardMenuRef.value?.openMenu(event, listId)
 const plMenuPlayHandler = (index: number) => { void playPlaylistSong(selectedPlaylistId.value, index) }
-const railPlayHandler = (index: number) => { void playTracks(rightTableSongs.value, index) }
+const railPlayHandler = (index: number) => { void playTracks(rightTableSongs.value, index, selectedGroup.value ? 'album' : 'songlist') }
 </script>
 
 <style module lang="less">
@@ -571,7 +582,7 @@ const railPlayHandler = (index: number) => { void playTracks(rightTableSongs.val
   color: var(--color-font);
   background: var(--color-main-background);
   overflow: hidden;
-  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-family: var(--app-font-family);
   -webkit-font-smoothing: antialiased;
   &, * { box-sizing: border-box; }
   button { font: inherit; }

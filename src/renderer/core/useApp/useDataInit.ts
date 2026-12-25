@@ -10,6 +10,9 @@ import { onBeforeUnmount } from '@common/utils/vueTools'
 import { appSetting } from '@renderer/store/setting'
 import { playMusicInfo } from '@renderer/store/player/state'
 import { initDislikeInfo, registerRemoteDislikeAction } from '@renderer/core/dislikeList'
+import { userLists } from '@renderer/store/list/state'
+import { LIST_IDS } from '@common/constants'
+import { setPlayContext } from '@renderer/components/zune/playContext'
 
 const initPrevPlayInfo = async() => {
   const info = await getPlayInfo()
@@ -18,6 +21,8 @@ const initPrevPlayInfo = async() => {
   const list = await getListMusics(info.listId)
   if (!list[info.index]) return
   window.lx.restorePlayInfo = info
+  const userListIds = new Set(userLists.map(l => l.id))
+  if (info.listId !== LIST_IDS.TEMP) setPlayContext(userListIds.has(info.listId) || info.listId === LIST_IDS.LOVE || info.listId === LIST_IDS.DEFAULT ? 'songlist' : 'other')
   playList(info.listId, info.index)
 
   if (appSetting['player.startupAutoPlay']) {

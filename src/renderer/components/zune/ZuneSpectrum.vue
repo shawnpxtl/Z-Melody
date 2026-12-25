@@ -159,8 +159,9 @@ const traceRibbon = (ctx: CanvasRenderingContext2D, time: number, energy: number
     const spread = Math.max(0, 1 - Math.pow(Math.abs(centered) / 0.89, 2.3))
     const reach = (playing ? 32 : 12) * spread
     const ripple = playing ? band * reach * (0.74 + phase * 0.2 + slow * 0.2) + activated * 12 * spread * (0.38 + slow * 0.62) : 0
-    const h = base * verticalScale + ripple * verticalScale
-    ctx.lineTo(u * width, height - Math.max(0, h) * horizon)
+    // 波浪高度限位：自然峰值也限制在画布高度一半以内
+    const h = Math.min(height * 0.5, Math.max(0, base * verticalScale + ripple * verticalScale))
+    ctx.lineTo(u * width, height - h * horizon)
   }
   ctx.lineTo(width, height)
   ctx.closePath()
@@ -183,6 +184,11 @@ const render = (time: number) => {
   const strength = Number(translucent) || 1
   const glow = (playing ? 0.74 : 0.52) * strength
 
+  // 限位线：波浪与光晕最高只能画到时间行下方（画布顶部往下 36% 处），绝不超过限位位置
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, height * 0.36, width, height * 0.64)
+  ctx.clip()
   // 1. Broad diffuse bloom. This is the coloured light that spills upward over
   // the footer and softly stains white collection pages.
   ctx.save()
@@ -220,6 +226,8 @@ const render = (time: number) => {
   ctx.fillStyle = core
   traceRibbon(ctx, time + 90, energy, 0.66, 0.93)
   ctx.fill()
+  ctx.restore()
+
   ctx.restore()
 
   // 3. A thin hot foot along the very bottom keeps the ribbon attached to the

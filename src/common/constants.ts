@@ -1,5 +1,5 @@
-// 🌟 独立深链协议：LX Music Blive Z 使用 lxblivez://
-export const URL_SCHEME_RXP = /^lxblivez:\/\//
+// 🌟 深链协议：Z Melody 使用 zmelody://，同时恢复兼容上游原版 lxmusic://（并兼容历史 lxblivez://）
+export const URL_SCHEME_RXP = /^(?:zmelody|lxmusic|lxblivez):\/\//i
 
 export const SPLIT_CHAR = {
   DISLIKE_NAME: '@',

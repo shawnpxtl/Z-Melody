@@ -150,6 +150,11 @@ export default {
       type: Boolean,
       default: false,
     },
+    // 歌单/专辑场景：点歌直接交给父组件按当前列表播放，不加入「试听列表」（default）
+    contextPlay: {
+      type: Boolean,
+      default: false,
+    },
   },
   emits: ['show-menu', 'play-list', 'togglePage'],
   setup(props, { emit }) {

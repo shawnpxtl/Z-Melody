@@ -2,6 +2,7 @@ import { ref } from '@common/utils/vueTools'
 import { LIST_IDS } from '@common/constants'
 import { getListMusics, getListMusicsFromCache, setTempList } from '@renderer/store/list/action'
 import { playList } from '@renderer/core/player/action'
+import { setPlayContext, type PlayContextKind } from './playContext'
 import { playSongListDetail } from '@renderer/views/songList/Detail/action'
 import { getPicPath } from '@renderer/core/music'
 import { DEFAULT_LIST_COVER, customListCovers, sourceListCovers } from './collectionTabs'
@@ -193,11 +194,12 @@ export const pinCatalogAlbumToQuickPlay = (item: Record<string, unknown> | null 
   return added
 }
 
-const playTracksViaTemp = async(tracks: LX.Music.MusicInfo[], label: string): Promise<boolean> => {
+const playTracksViaTemp = async(tracks: LX.Music.MusicInfo[], label: string, kind: PlayContextKind = 'other'): Promise<boolean> => {
   if (!tracks.length) {
     notify(`${label}暂无歌曲`)
     return false
   }
+  setPlayContext(kind, label)
   await setTempList(`pin_${Date.now()}`, tracks as unknown as LX.Music.MusicInfoOnline[])
   playList(LIST_IDS.TEMP, 0)
   return true
@@ -219,16 +221,16 @@ const playOnlineAlbum = async(pin: QuickPlayPin) => {
     if (!nextPage?.more) break
     page++
   }
-  await playTracksViaTemp(list.slice(0, 300), pin.title)
+  await playTracksViaTemp(list.slice(0, 300), pin.title, 'album')
 }
 
 export const openQuickPlayPin = async(pin: QuickPlayPin): Promise<boolean> => {
   try {
     if (pin.kind === 'track' && pin.track) {
-      return await playTracksViaTemp([pin.track], pin.title)
+      return await playTracksViaTemp([pin.track], pin.title, 'other')
     }
     if (pin.kind === 'album') {
-      if (pin.tracks?.length) return await playTracksViaTemp(pin.tracks, pin.title)
+      if (pin.tracks?.length) return await playTracksViaTemp(pin.tracks, pin.title, 'album')
       if (pin.albumItem || pin.id) {
         await playOnlineAlbum(pin)
         return true
@@ -238,7 +240,7 @@ export const openQuickPlayPin = async(pin: QuickPlayPin): Promise<boolean> => {
       if (pin.listId) {
         let songs = (getListMusicsFromCache(pin.listId) || []) as LX.Music.MusicInfo[]
         if (!songs.length) songs = (await getListMusics(pin.listId).catch(() => [])) || []
-        return await playTracksViaTemp(songs, pin.title)
+        return await playTracksViaTemp(songs, pin.title, 'songlist')
       }
       if (pin.id && pin.source) {
         await playSongListDetail(pin.id, pin.source as LX.OnlineSource)

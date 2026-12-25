@@ -29,7 +29,10 @@ export default () => {
   })
 
   watch(() => appSetting['common.font'], (val) => {
-    document.documentElement.style.fontFamily = val
+    const fallback = "'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif"
+    const stack = val && val.trim() ? `${val.trim()}, ${fallback}` : fallback
+    document.documentElement.style.fontFamily = stack
+    document.documentElement.style.setProperty('--app-font-family', stack)
   }, {
     immediate: true,
   })

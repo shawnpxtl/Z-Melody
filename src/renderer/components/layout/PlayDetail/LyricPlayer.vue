@@ -216,7 +216,7 @@ export default {
   font-size: calc(var(--playDetail-lrc-font-size, 16px) * 1.24);
   -webkit-mask-image: linear-gradient(transparent 0%, rgba(0, 0, 0, .4) 8%, #000 23%, #000 42%, rgba(0, 0, 0, .62) 57%, rgba(0, 0, 0, .26) 70%, rgba(0, 0, 0, .08) 82%, transparent 94%);
   cursor: grab;
-  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-family: var(--app-font-family);
   -webkit-font-smoothing: antialiased;
   &.draging {
     cursor: grabbing;

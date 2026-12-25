@@ -211,7 +211,7 @@ const confirmRename = async () => {
   justify-content: center;
   background: rgba(26, 16, 25, .34);
   -webkit-app-region: no-drag;
-  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-family: var(--app-font-family);
 }
 .zune-nl-card {
   width: min(440px, 90vw);

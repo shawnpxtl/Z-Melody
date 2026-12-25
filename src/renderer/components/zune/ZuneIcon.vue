@@ -34,6 +34,7 @@
     <template v-else-if="name === 'platform'"><rect x="3.2" y="4.5" width="17.6" height="11.2" rx="1.4" /><path d="M8 19.2h8M12 15.7v3.5" /></template>
     <template v-else-if="name === 'headphones'"><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="13" width="4" height="7" rx="1.6" /><rect x="17" y="13" width="4" height="7" rx="1.6" /></template>
     <template v-else-if="name === 'lyrics'"><path d="M5 6.5h14M5 11.5h10M5 16.5h7" /></template>
+    <template v-else-if="name === 'sliders'"><path d="M4 6.5h8.7M17.3 6.5H20M4 12h1.7M10.3 12H20M4 17.5h7.7M16.3 17.5H20" /><circle cx="15" cy="6.5" r="2.3" /><circle cx="8" cy="12" r="2.3" /><circle cx="14" cy="17.5" r="2.3" /></template>
     <template v-else-if="name === 'dots'"><circle cx="5" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="19" cy="12" r="1.3" /></template>
     <template v-else-if="name === 'spark'"><path d="M12 2.5 14 9l6.5 2-6.5 2-2 6.5-2-6.5-6.5-2L10 9Z" /></template>
     <template v-else><circle cx="12" cy="12" r="8" /></template>

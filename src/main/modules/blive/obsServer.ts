@@ -1,4 +1,4 @@
-// OBS 挂件推送服务（移植自 LX Music Blive Z OBSServer，使用 node:http 实现）
+// OBS 挂件推送服务（移植自 Z Melody OBSServer，使用 node:http 实现）
 import http, { type IncomingMessage, type ServerResponse } from 'node:http'
 import { type Socket } from 'node:net'
 import path from 'node:path'

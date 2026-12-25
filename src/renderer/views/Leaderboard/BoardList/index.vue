@@ -97,6 +97,7 @@ defineExpose({ hideMenu: handleMenuClick })
 
 .listsContent {
   flex: auto;
+  min-height: 0;
   min-width: 0;
   overflow-y: scroll;
   // overflow-y: scroll !important;
@@ -104,22 +105,23 @@ defineExpose({ hideMenu: handleMenuClick })
 }
 .listsItem {
   position: relative;
-  transition: .3s ease;
-  transition-property: color, background-color;
+  transition: color .18s ease;
   background-color: transparent;
+  color: #4c474c;
   &:hover:not(.active) {
-    background-color: var(--color-primary-background-hover);
+    background-color: transparent;
+    color: #1a1a1a;
     cursor: pointer;
   }
   &.active {
-    // background-color:
     color: var(--color-primary);
+    font-weight: 500;
   }
   &.selected {
     background-color: var(--color-primary-font-active);
   }
   &.clicked {
-    background-color: var(--color-primary-background-hover);
+    background-color: transparent;
   }
   &.editing {
     padding: 0 10px;
@@ -133,17 +135,14 @@ defineExpose({ hideMenu: handleMenuClick })
   }
 }
 .activeIcon {
-  height: .9em;
-  width: .9em;
-  margin-left: -0.45em;
-  vertical-align: -0.05em;
+  display: none;
 }
 .listsLabel {
   display: block;
   height: 100%;
-  padding: 0 10px;
-  font-size: 13px;
-  line-height: 36px;
+  padding: 0 4px;
+  font-size: 14px;
+  line-height: 34px;
   .mixin-ellipsis-1();
 }
 

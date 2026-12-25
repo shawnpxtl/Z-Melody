@@ -1,4 +1,4 @@
-// 直播间弹幕点歌核心逻辑（移植自 LX Music Blive Z MusicBot 的搜索/队列/候选切换/OBS推送部分）
+// 直播间弹幕点歌核心逻辑（移植自 Z Melody MusicBot 的搜索/队列/候选切换/OBS推送部分）
 // 主进程负责弹幕接入与权限/冷却/限额判定，判定通过后的点歌事件由这里处理
 import { markRaw, watch } from '@common/utils/vueTools'
 import { similar, sortInsert } from '@common/utils/common'

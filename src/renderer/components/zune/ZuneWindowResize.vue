@@ -20,8 +20,8 @@ import { isWindowFullScreen, isWindowMaximized } from './windowState'
 
 type ResizeDir = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
 
-const MIN_W = 975
-const MIN_H = 697
+const MIN_W = 1248
+const MIN_H = 786
 const canResize = computed(() => !isMiniPlayer.value && !isWindowMaximized.value && !isWindowFullScreen.value)
 
 interface DragState {

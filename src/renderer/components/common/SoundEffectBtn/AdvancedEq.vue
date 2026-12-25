@@ -3,7 +3,7 @@
     <input ref="picker" type="file" hidden multiple accept=".json" @change="onSelect">
     <base-btn
       min outline :class="[$style.drop, { [$style.over]: over }]" :disabled="busy" :aria-label="$t('eq_import')"
-      @click="picker.click()" @dragover.prevent.stop="over = true" @dragleave="over = false" @drop.prevent.stop="importFiles($event.dataTransfer.files)"
+      @click="openPicker" @dragover.prevent.stop="over = true" @dragleave="over = false" @drop.prevent.stop="importFiles($event.dataTransfer.files)"
     >
       <canvas ref="canvas" />
       <span :class="$style.import"><svg-icon name="add-2" />{{ busy ? '…' : $t('eq_import') }}</span>
@@ -52,8 +52,10 @@
 import { computed, onBeforeUnmount, onMounted, ref } from '@common/utils/vueTools'
 import { eq, graph, current, importProfile, assignSlot, removeProfile, toggleMode } from '@renderer/store/advancedEq'
 import { getEqSpectrum } from '@renderer/plugins/player'
+import fs from 'node:fs'
 import { dialog } from '@renderer/plugins/Dialog'
 import { useI18n } from '@renderer/plugins/i18n'
+import { showSelectDialog } from '@renderer/utils/ipc'
 
 const t = useI18n()
 const modes = computed(() => ({ solo: 'Solo', mute: t('eq_mute'), bypass: t('eq_bypass') }))
@@ -89,6 +91,28 @@ const importFiles = async files => {
 const onSelect = event => {
   void importFiles(event.target.files)
   event.target.value = ''
+}
+
+// 优先使用主进程原生文件对话框（绑定主窗口，避免隐藏 file input 弹出的窗口跑到主窗口后面看不到）
+const openPicker = async() => {
+  if (busy.value) return
+  try {
+    const result = await showSelectDialog({
+      title: t('eq_import'),
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'JSON', extensions: ['json'] }],
+    })
+    const filePaths = result?.filePaths
+    if (!result || result.canceled || !filePaths?.length) return
+    const files = await Promise.all(filePaths.map(async(filePath) => {
+      const buf = await fs.promises.readFile(filePath)
+      const name = filePath.split(/[\\/]/).pop() ?? filePath
+      return new File([buf], name, { type: 'application/json' })
+    }))
+    await importFiles(files)
+  } catch (_) {
+    picker.value?.click()
+  }
 }
 
 let frame

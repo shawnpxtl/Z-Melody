@@ -80,7 +80,7 @@ export default {
   padding: 5px 10px;
   z-index: 29000;
   font-size: 12px;
-  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-family: var(--app-font-family);
   color: #1c181c;
   border-radius: 0;
   border: 1px solid #ebe4eb;

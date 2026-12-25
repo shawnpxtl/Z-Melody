@@ -1,4 +1,4 @@
-// 统一歌词解析器（移植自 LX Music Blive Z core/LyricParser.js）
+// 统一歌词解析器（移植自 Z Melody core/LyricParser.js）
 // 支持格式：普通 LRC / 增强 LRC(行内 <mm:ss.xx>) / QQ QRC / 网易 YRC / 酷狗 KRC / LX 逐字歌词
 // 统一输出行结构: { t(秒), d(秒), text, words: [{t, d, text}]|null, tl(翻译), rl(罗马音) }
 

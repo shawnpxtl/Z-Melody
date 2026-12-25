@@ -228,7 +228,7 @@ export default {
   height: 100%;
   z-index: 999;
   -webkit-app-region: no-drag;
-  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-family: var(--app-font-family);
 }
 
 .modal {

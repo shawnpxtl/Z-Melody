@@ -45,7 +45,7 @@
       <!-- Zune's welcoming quick-start cluster, linked to the real collection. -->
       <section :class="[$style.shelf, $style.welcome]" aria-labelledby="zune-welcome-title">
         <h2 id="zune-welcome-title" :class="$style.welcomeTitle">欢迎</h2>
-        <p :class="$style.welcomeCopy">单击 Quickplay 中的任意内容立即开始体验，或<br>者使用免费试用的 Zune 音乐 Pass 在 Zune 音乐<br>Marketplace 中开始建立自己的收藏。</p>
+        <p :class="$style.welcomeCopy">单击 Quickplay 中的任意内容立即开始体验，<br>或者使用免费试用的 Z Melody 音乐 Pass<br>在 Z Melody Marketplace 中开始建立自己的收藏。</p>
         <button type="button" :class="$style.welcomeGo" aria-label="转至您的收藏" @click="goCollection">
           <span :class="$style.welcomeGlyph" aria-hidden="true">
             <svg viewBox="0 0 100 100" focusable="false">
@@ -138,6 +138,7 @@ import { getDownloadList } from '@renderer/store/download/action'
 import { getListMusicsFromCache, setTempList } from '@renderer/store/list/action'
 import { isPlay, musicInfo, playMusicInfo, playedList } from '@renderer/store/player/state'
 import { playList, togglePlay } from '@renderer/core/player'
+import { setPlayContext } from '@renderer/components/zune/playContext'
 import { LIST_IDS } from '@common/constants'
 import { assertApiSupport } from '@renderer/store/utils'
 import ZuneMusicMenu from '@renderer/components/zune/ZuneMusicMenu.vue'
@@ -382,6 +383,7 @@ const playTrack = async(track: LX.Music.MusicInfo) => {
   if (!assertApiSupport(track.source)) { flash('当前音源暂不可播放，请切换音源或选择已下载歌曲'); return }
   try {
     // 走临时播放列表，避免污染试听列表，并保证正在播放页封面与所播队列一致
+    setPlayContext('other')
     await setTempList('quickplay_track_' + Date.now(), [track] as unknown as LX.Music.MusicInfoOnline[])
     playList(LIST_IDS.TEMP, 0)
   } catch (err) {
@@ -513,7 +515,7 @@ onBeforeUnmount(() => { if (noticeTimer) clearTimeout(noticeTimer); requestSeq++
   overflow: hidden;
   background: #11090f;
   color: #eae5e9;
-  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-family: var(--app-font-family);
   -webkit-font-smoothing: antialiased;
   &, * { box-sizing: border-box; }
   button { font: inherit; }

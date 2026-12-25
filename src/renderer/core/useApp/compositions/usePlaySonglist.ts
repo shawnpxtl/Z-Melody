@@ -1,4 +1,5 @@
 import { playList } from '@renderer/core/player'
+import { setPlayContext } from '@renderer/components/zune/playContext'
 import { setTempList } from '@renderer/store/list/action'
 import { tempList, tempListMeta } from '@renderer/store/list/state'
 import { getListDetail, getListDetailAll } from '@renderer/store/songList/action'
@@ -20,6 +21,7 @@ export default () => {
     let isPlayingList = false
     const id = decodeURIComponent(link)
     const playListId = `${source}__${decodeURIComponent(link)}`
+    setPlayContext('songlist', playListId)
     let list = (await getListDetail(id, source, 1)).list
     if (playIndex == null || list.length > playIndex) {
       isPlayingList = true

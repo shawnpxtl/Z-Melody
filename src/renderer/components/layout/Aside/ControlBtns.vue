@@ -10,20 +10,13 @@
         <use xlink:href="#icon-window-minimize" />
       </svg>
     </button>
-    <button v-if="appSetting['common.showMinToTrayBtn']" type="button" :class="[$style.btn, $style.tray]" :aria-label="$t('min_to_tray')" ignore-tip :title="$t('min_to_tray')" @click="showHideWindowToggle">
-      <svg :class="$style.controlBtniIcon" version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" width="100%" viewBox="0 0 24 24" space="preserve">
-        <use xlink:href="#icon-window-hide-2" />
-      </svg>
-    </button>
   </div>
 </template>
 
 <script setup>
-import { minWindow, closeWindow, showHideWindowToggle } from '@renderer/utils/ipc'
+import { minWindow, closeWindow } from '@renderer/utils/ipc'
 import { onMounted, onBeforeUnmount, ref, useCssModule } from '@common/utils/vueTools'
-// import { getRandom } from '../../utils'
 import { isFullscreen } from '@renderer/store'
-import { appSetting } from '@renderer/store/setting'
 
 const dom_btns = ref()
 

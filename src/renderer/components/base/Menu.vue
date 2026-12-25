@@ -109,7 +109,7 @@ export default {
 @import '@renderer/assets/styles/layout.less';
 
 .list {
-  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-family: var(--app-font-family);
   font-size: 13px;
   position: absolute;
   opacity: 0;

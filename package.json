@@ -1,8 +1,8 @@
 {
-  "name": "lx-music-blive-z",
-  "productName": "LX Music Blive Z",
-  "version": "0.2.6",
-  "description": "LX-Music-Blive-Z：一个免费的直播间弹幕点歌音乐助手，基于洛雪音乐助手（lx-music-desktop）二次开发",
+  "name": "z-melody",
+  "productName": "Z Melody",
+  "version": "0.2.7",
+  "description": "Z Melody（Z-Melody）：一个免费的直播间弹幕点歌音乐助手，基于洛雪音乐助手（lx-music-desktop）二次开发",
   "main": "./dist/main.js",
   "scripts": {
     "pack": "node build-config/pack.js && npm run pack:win:setup:x64",
@@ -77,21 +77,21 @@
   },
   "macLanguagesInfoPlistStrings": {
     "en": {
-      "CFBundleDisplayName": "LX Music",
-      "CFBundleName": "LX Music"
+      "CFBundleDisplayName": "Z Melody",
+      "CFBundleName": "Z Melody"
     },
     "zh_CN": {
-      "CFBundleDisplayName": "LX Music",
-      "CFBundleName": "LX Music"
+      "CFBundleDisplayName": "Z Melody",
+      "CFBundleName": "Z Melody"
     },
     "zh_TW": {
-      "CFBundleDisplayName": "LX Music",
-      "CFBundleName": "LX Music"
+      "CFBundleDisplayName": "Z Melody",
+      "CFBundleName": "Z Melody"
     }
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/shawnpxtl/lx-music-blive-z.git"
+    "url": "git+https://github.com/shawnpxtl/Z-Melody.git"
   },
   "keywords": [
     "music-player",
@@ -99,11 +99,11 @@
     "vuejs3"
   ],
   "author": {
-    "name": "FS (FSSDYQL)"
+    "name": "shawnpxtl"
   },
   "license": "Apache-2.0",
   "bugs": {
-    "url": "https://github.com/shawnpxtl/lx-music-blive-z/issues"
+    "url": "https://github.com/shawnpxtl/Z-Melody/issues"
   },
   "homepage": "https://github.com/shawnpxtl/lx-music-blive-z#readme",
   "devDependencies": {

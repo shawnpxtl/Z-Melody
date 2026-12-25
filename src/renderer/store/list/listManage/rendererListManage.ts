@@ -138,7 +138,21 @@ export const overwriteListMusics = async(data: LX.List.ListActionMusicOverwrite)
  * @param ids
  */
 export const clearListMusics = async(ids: LX.List.ListActionMusicClear) => {
-  await rendererInvoke<LX.List.ListActionMusicClear>(PLAYER_EVENT_NAME.list_music_clear, ids)
+  // 乐观清空：立即清空本地缓存并触发视图刷新（getListMusics 优先读本地缓存），失败时回滚重新拉取
+  listMusicClear(ids)
+  bumpListChangeVersion(ids)
+  try {
+    await rendererInvoke<LX.List.ListActionMusicClear>(PLAYER_EVENT_NAME.list_music_clear, ids)
+  } catch (err) {
+    for (const listId of ids || []) {
+      try {
+        const fresh = await rendererInvoke<string, LX.Music.MusicInfo[]>(PLAYER_EVENT_NAME.list_music_get, listId)
+        setMusicList(listId, fresh || [])
+      } catch (_) {}
+    }
+    bumpListChangeVersion(ids || [])
+    throw err
+  }
 }
 
 /**

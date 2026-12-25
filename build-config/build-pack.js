@@ -48,14 +48,15 @@ const prepareWindowsOutputDir = () => {
 */
 const options = {
   appId: 'cn.toside.music.blive.z',
-  productName: 'LX-Music-Blive-Z',
+  productName: 'Z-Melody',
   beforePack,
   afterPack,
-  // 🌟 独立协议：与原版 LX Music 的 lxmusic:// 协议区分开，避免安装后互相抢占深链
+  // 🌟 协议：zmelody:// 为主协议，同时恢复注册 lxmusic:// 兼容原版链接
   protocols: {
-    name: 'lxblivez-protocol',
+    name: 'zmelody-protocol',
     schemes: [
-      'lxblivez',
+      'zmelody',
+      'lxmusic',
     ],
   },
   directories: {
@@ -91,11 +92,11 @@ const options = {
     './licenses',
   ],
   publish: [
-    // 🌟 LX-Music-Blive-Z 独立更新源：更新检查/自动更新指向本项目仓库
+    // 🌟 Z-Melody 独立更新源：更新检查/自动更新指向本项目仓库
     {
       provider: 'github',
       owner: 'shawnpxtl',
-      repo: 'lx-music-blive-z',
+      repo: 'Z-Melody',
     },
   ],
 }
@@ -106,7 +107,7 @@ const options = {
 const winOptions = {
   win: {
     icon: './resources/icons/icon.ico',
-    legalTrademarks: 'lyswhut',
+    legalTrademarks: 'shawnpxtl',
     // artifactName: '${productName}-v${version}-${env.ARCH}-${env.TARGET}.${ext}',
   },
   nsis: {
@@ -116,7 +117,7 @@ const winOptions = {
     // differentialPackage: true,
     license: './licenses/license.rtf',
     // 🌟 独立快捷方式名，避免覆盖原版 LX Music 的快捷方式
-    shortcutName: 'LX Music Blive Z',
+    shortcutName: 'Z Melody',
   },
 }
 /**
@@ -135,11 +136,11 @@ const linuxOptions = {
       // https://specifications.freedesktop.org/desktop-entry-spec/latest/example.html
       // https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html#desktop-files
       entry: {
-        Name: 'LX Music Blive Z',
-        'Name[zh_CN]': 'LX Music Blive Z',
-        'Name[zh_TW]': 'LX Music Blive Z',
+        Name: 'Z Melody',
+        'Name[zh_CN]': 'Z Melody',
+        'Name[zh_TW]': 'Z Melody',
         Encoding: 'UTF-8',
-        MimeType: 'x-scheme-handler/lxblivez',
+        MimeType: 'x-scheme-handler/zmelody;x-scheme-handler/lxmusic;',
         StartupNotify: 'false',
       },
     },
@@ -179,7 +180,7 @@ const macOptions = {
         path: '/Applications',
       },
     ],
-    title: 'LX Music Blive Z v${version}',
+    title: 'Z Melody v${version}',
   },
 }
 

@@ -40,7 +40,7 @@ export default {
   outline: none;
   transition: background-color 0.2s ease;
   background-color: var(--color-button-background);
-  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-family: var(--app-font-family);
   font-size: 13px;
   -webkit-app-region: no-drag;
   &[disabled] {

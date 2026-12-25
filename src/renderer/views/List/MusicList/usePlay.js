@@ -1,11 +1,13 @@
 import { addTempPlayList } from '@renderer/store/player/action'
 import { playList } from '@renderer/core/player'
+import { setPlayContext } from '@renderer/components/zune/playContext'
 
 export default ({ props, selectedList, list, removeAllSelect }) => {
   let clickTime = 0
   let clickIndex = -1
 
   const handlePlayMusic = (index) => {
+    setPlayContext('songlist')
     playList(props.listId, index)
   }
 

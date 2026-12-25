@@ -2,7 +2,7 @@
 dt#about {{ $t('setting__about') }}
 dd
   .p.small
-    strong.hover.underline(:aria-label="$t('setting__click_open')" @click="openUrl('https://github.com/shawnpxtl/lx-music-blive-z')") LX Music Blive Z
+    strong.hover.underline(:aria-label="$t('setting__click_open')" @click="openUrl('https://github.com/shawnpxtl/Z-Melody')") Z Melody
     | &nbsp;{{ $t('setting__about_intro') }}
   .p.small
     strong {{ $t('setting__about_free') }}
@@ -22,16 +22,21 @@ dd
   br
   .p.small
     | {{ $t('setting__about_project') }}&nbsp;
-    span.hover.underline(:aria-label="$t('setting__click_open')" @click="openUrl('https://github.com/shawnpxtl/lx-music-blive-z')") https://github.com/shawnpxtl/lx-music-blive-z
+    span.hover.underline(:aria-label="$t('setting__click_open')" @click="openUrl('https://github.com/shawnpxtl/Z-Melody')") https://github.com/shawnpxtl/Z-Melody
   br
   .p.small
     | {{ $t('setting__about_author') }}&nbsp;
-    strong FS (FSSDYQL)
+    strong shawnpxtl(平行天翎)
   .p.small
     | {{ $t('setting__about_original') }}&nbsp;
     span.hover.underline(:aria-label="$t('setting__click_open')" @click="openUrl('https://github.com/lyswhut/lx-music-desktop#readme')") {{ $t('setting__about_original_project') }}
     | &nbsp;·&nbsp;
     strong {{ $t('setting__about_original_author') }}
+  .p.small
+    | 上游：&nbsp;
+    span.hover.underline(:aria-label="$t('setting__click_open')" title="点击即进入 https://github.com/fssdyql/LX-music-BLive-desktop" @click="openUrl('https://github.com/fssdyql/LX-music-BLive-desktop')") （LX-music-BLive-desktop）
+    | &nbsp;·&nbsp;
+    strong fssdyql
 </template>
 
 <script>

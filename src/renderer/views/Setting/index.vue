@@ -192,41 +192,43 @@ export default {
   display: flex;
   flex-flow: row nowrap;
   height: 100%;
-  border-top: var(--color-list-header-border-bottom);
+  border-top: 0;
   box-sizing: border-box;
-  padding-top: clamp(90px, 7vw, 130px);
+  padding-top: var(--zune-header-height);
   padding-bottom: var(--zune-player-height);
   background: #fff;
 }
 
 .toc {
-  flex: 0 0 16%;
-  overflow-y: scroll;
+  flex: 0 0 clamp(140px, 13.5vw, 208px);
+  overflow-y: auto;
+  background: transparent;
+  padding: clamp(6px, .6vw, 12px) 8px 12px clamp(20px, 2.4vw, 58px);
+  box-sizing: border-box;
 }
 .tocH2 {
-  line-height: 1.5;
+  line-height: 1.35;
   overflow-wrap: anywhere;
-  font-size: 13px;
-  color: var(--color-font);
-  padding: 8px 10px;
-  transition: @transition-fast;
-  transition-property: background-color, color;
+  font-size: 14px;
+  color: #5d585d;
+  padding: 7px 4px;
+  background: transparent;
+  transition: color .16s ease;
 
   &:not(.active) {
     cursor: pointer;
     &:hover {
-      background-color: var(--color-button-background-hover);
+      background-color: transparent;
+      color: #1a1a1a;
     }
   }
   &.active {
     color: var(--color-primary);
+    font-weight: 600;
   }
 }
 .activeIcon {
-  height: .9em;
-  width: .9em;
-  margin-left: -0.45em;
-  vertical-align: -0.05em;
+  display: none;
 }
 // .tocH3 {
 //   font-size: 13px;
@@ -243,7 +245,7 @@ export default {
 // }
 
 .setting {
-  padding: 0 15px 15px;
+  padding: 0 clamp(22px, 2vw, 44px) 20px clamp(14px, 1.4vw, 30px);
   font-size: 14px;
   box-sizing: border-box;
   overflow-y: auto;

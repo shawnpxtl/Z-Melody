@@ -84,6 +84,7 @@ import { listUpdateTimes, listChangeVersions } from '@renderer/store/list/state'
 import { getPicPath } from '@renderer/core/music'
 import { isWindowMaximized, syncWindowMaximized } from '@renderer/components/zune/windowState'
 import { LIST_IDS } from '@common/constants'
+import { playContext } from '@renderer/components/zune/playContext'
 import { closeWindow, maxWindow, minWindow } from '@renderer/utils/ipc'
 import { rendererSend } from '@common/rendererIpc'
 import { WIN_MAIN_RENDERER_EVENT_NAME } from '@common/ipcNames'
@@ -94,14 +95,25 @@ const lyricMounted = ref(false)
 const liked = ref(false)
 const showShortcutHint = ref(false)
 const backSize = 'clamp(19px, 1.35vw, 32px)'
-const likeIcon = 'clamp(15px, 1.02vw, 24px)'
-const windowIcon = 'clamp(12px, .78vw, 18px)'
+const likeIcon = 'clamp(20px, 1.4vw, 32px)'
+const windowIcon = 'clamp(12px, .78vw, 19px)'
 let clickTime = 0
 
-// 背景封面墙严格取「当前播放对应歌单」（试听列表 default、我的收藏 love、临时歌单列表 temp、下载列表、自建列表）
-// 的全部歌曲封面：按播放队列 playerListId 优先定位列表，缺失封面的歌曲通过 getPicPath 异步补齐。
+// 背景封面墙规则：
+// 1) 从歌单播放（含榜单）：取对应歌单/播放队列歌曲封面随机呈现；
+// 2) 从专辑、搜索等其他场景播放：取「试听列表」（default）里歌曲封面随机呈现；
+// 3) 当歌曲池歌曲过多（>20 首）时，围绕当前播放曲向上下两边取歌：同名专辑（严格按「专辑名」列
+//    meta.albumName 原文）的歌曲不计入名额，取满 20 首不同专辑名的歌曲封面作为背景墙封面池。
 const listCovers = ref([])
 let loadCoversSeq = 0
+const shuffleArray = (arr) => {
+  const a = [...arr]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
 const unwrapSong = item => item?.metadata?.musicInfo || item?.musicInfo || item
 const picOfSong = song => song?.meta?.picUrl || song?.picUrl || song?.pic || ''
 const picUrlCache = new Map()
@@ -140,11 +152,18 @@ const loadSongsOfList = async(listId) => {
     return getListMusicsFromCache(listId) || []
   }
 }
+const isSonglistScene = computed(() => playContext.kind === 'songlist' || playContext.kind === 'chart')
+const activePoolListId = computed(() => isSonglistScene.value ? (playInfo.playerListId || playMusicInfo.listId || LIST_IDS.TEMP) : LIST_IDS.DEFAULT)
 const collectPlaylistCovers = async() => {
   const seq = ++loadCoversSeq
-  const listId = playInfo.playerListId || playMusicInfo.listId || ''
+  const sceneSonglist = isSonglistScene.value
+  const listId = activePoolListId.value
   let songs = await loadSongsOfList(listId)
   songs = (songs || []).map(unwrapSong).filter(Boolean)
+  if (!songs.length && !sceneSonglist) {
+    // 试听列表暂无缓存时退回当前队列
+    songs = (await loadSongsOfList(playInfo.playerListId || playMusicInfo.listId || LIST_IDS.TEMP)).map(unwrapSong).filter(Boolean)
+  }
   if (!songs.length) {
     songs = (tempPlayList || []).map(item => item?.musicInfo).filter(Boolean)
   }
@@ -154,7 +173,36 @@ const collectPlaylistCovers = async() => {
   if (!songs.length && playMusicInfo.musicInfo) songs = [playMusicInfo.musicInfo]
   if (seq !== loadCoversSeq) return
 
-  // 保序去重（相同专辑封面只展示一张，但每一首歌都会参与补齐）
+  // 歌曲过多（>20 首）时，截取当前播放歌曲上下各 10 首、共 20 首的窗口（越界贴边补齐保持 20 首），
+  // 歌曲过多（>20 首）时：以当前播放曲为中心向上下两边由近到远取歌，
+  // 严格按「专辑名」列 meta.albumName 原文判重——同名专辑的歌曲不占名额（不能算），
+  // 一直向外找直到凑满 20 首不同专辑名的歌曲（或扫到歌单首尾），避免同专辑连排时只凑出 1~2 张封面铺满整墙。
+  if (songs.length > 20) {
+    const curId = playMusicInfo.musicInfo?.id || musicInfo.id
+    const curIdx = curId ? songs.findIndex(s => s.id === curId) : -1
+    if (curIdx >= 0) {
+      const albumSeen = new Set()
+      const picked = []
+      const tryPick = (idx) => {
+        if (idx < 0 || idx >= songs.length || picked.length >= 20) return
+        const song = songs[idx]
+        const albumName = song?.meta?.albumName
+        const key = albumName != null && String(albumName) !== '' ? `album:${String(albumName)}` : `song:${song?.id || idx}`
+        if (albumSeen.has(key)) return
+        albumSeen.add(key)
+        picked.push(song)
+      }
+      tryPick(curIdx)
+      for (let offset = 1; offset < songs.length && picked.length < 20; offset++) {
+        tryPick(curIdx - offset)
+        tryPick(curIdx + offset)
+      }
+      songs = picked
+    }
+  }
+
+  // 先随机打乱歌曲顺序再去重，保证随机呈现
+  songs = shuffleArray(songs)
   const seen = new Set()
   const applyPics = picArray => {
     const out = []
@@ -163,7 +211,7 @@ const collectPlaylistCovers = async() => {
       seen.add(url)
       out.push(url)
     }
-    listCovers.value = out
+    listCovers.value = shuffleArray(out)
   }
   const slotPics = new Array(songs.length).fill('')
   songs.forEach((song, i) => { slotPics[i] = picOfSong(song) || '' })
@@ -187,11 +235,27 @@ const collectPlaylistCovers = async() => {
   await Promise.all(Array.from({ length: Math.min(6, pending.length) }, worker))
 }
 const mosaicCovers = computed(() => listCovers.value)
-const activeListId = computed(() => playInfo.playerListId || playMusicInfo.listId || '')
-watch(() => [activeListId.value, playMusicInfo.listId, playMusicInfo.isTempPlay, isShowPlayerDetail.value, listUpdateTimes[activeListId.value], listChangeVersions[activeListId.value]], (vals, oldVals) => {
-  // 仅在打开详情页或歌单/队列标识变化时重载，避免无谓重复拉取
+const activeListId = activePoolListId
+watch(() => [
+  activeListId.value,
+  isSonglistScene.value ? 'list' : 'default-pool',
+  playContext.updatedAt,
+  isShowPlayerDetail.value,
+  listUpdateTimes[activeListId.value],
+  listChangeVersions[activeListId.value],
+  listChangeVersions[LIST_IDS.TEMP],
+  listChangeVersions[LIST_IDS.DEFAULT],
+  musicInfo.id,
+], (vals, oldVals) => {
   if (!isShowPlayerDetail.value) return
-  if (vals[0] === oldVals?.[0] && vals[1] === oldVals?.[1] && vals[2] === oldVals?.[2] && vals[4] === oldVals?.[4] && oldVals?.[3]) return
+  const trackChanged = !!oldVals && vals[8] !== oldVals[8]
+  const poolSame = vals[0] === oldVals?.[0] && vals[1] === oldVals?.[1] && vals[2] === oldVals?.[2] && vals[6] === oldVals?.[6] && vals[7] === oldVals?.[7] && oldVals?.[3]
+  if (poolSame && !trackChanged) {
+    // 同一列表池内列表内容未变（仅面板重开等）时随机重排现有封面，不闪屏重新拉取
+    listCovers.value = shuffleArray(listCovers.value)
+    return
+  }
+  // 切歌时重新按当前歌曲位置截取 ±10 首窗口并按专辑去重（小列表也会保持轻量重算）
   void collectPlaylistCovers()
 }, { immediate: true })
 onMounted(() => { void syncWindowMaximized() })
@@ -311,7 +375,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   background: #091115;
   color: #fff;
-  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-family: var(--app-font-family);
   -webkit-font-smoothing: antialiased;
   contain: strict;
   &, * { box-sizing: border-box; }
@@ -331,7 +395,7 @@ onBeforeUnmount(() => {
 }
 .backOrb, .topMeta, .windowButtons { -webkit-app-region: no-drag; }
 .backOrb {
-  position: absolute; z-index: 8; left: clamp(22px, 2.1vw, 50px); top: clamp(19px, 1.54vw, 37px);
+  position: absolute; z-index: 8; left: clamp(32px, 3.2vw, 72px); top: clamp(19px, 1.54vw, 37px);
   width: clamp(38px, 2.86vw, 69px); height: clamp(38px, 2.86vw, 69px); padding: 0; display: flex; align-items: center; justify-content: center;
   border-radius: 50%; border: clamp(1.5px, .11vw, 2.6px) solid rgba(244, 246, 247, .91); background: rgba(8, 15, 20, .27); color: #f8fafb; cursor: pointer;
   box-shadow: 0 3px 14px rgba(0, 0, 0, .24), inset 0 0 0 1px rgba(0, 0, 0, .14);
@@ -339,16 +403,35 @@ onBeforeUnmount(() => {
   &:hover { color: #fff; border-color: #fff; background: var(--color-primary-alpha-600); transform: scale(1.05); }
   &:active { transform: scale(.95); }
 }
+/* 与 ZuneHeader 的「设置 | 帮助」.utilities 排版参数完全一致（仅深色背景下文字色用浅色） */
 .topMeta {
-  position: absolute; z-index: 8; top: clamp(10px, .78vw, 19px); right: clamp(104px, 26.9vw, 648px);
-  display: flex; align-items: center; gap: clamp(5px, .48vw, 12px); color: rgba(232, 235, 239, .56);
-  font-family: 'Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI', sans-serif; font-size: clamp(12px, .78vw, 19px); letter-spacing: .035em; white-space: nowrap;
-  button { border: 0; padding: 0; background: transparent; color: inherit; cursor: pointer; transition: color .18s ease; &:hover { color: #fff; } }
-  span { opacity: .65; font-weight: 300; }
+  position: absolute;
+  z-index: 8;
+  top: clamp(7px, .85vw, 16px);
+  height: clamp(20px, 1.25vw, 26px);
+  line-height: 1;
+  right: clamp(110px, 26.9vw, 648px);
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, .42vw, 8px);
+  color: rgba(232, 235, 239, .62);
+  font-family: var(--app-font-family);
+  font-size: clamp(11px, .8vw, 14px);
+  font-weight: 400;
+  letter-spacing: .03em;
+  white-space: nowrap;
+  button {
+    pointer-events: auto; -webkit-app-region: no-drag; cursor: pointer; border: 0; padding: 0; background: transparent; color: inherit;
+    font-size: inherit; font-weight: inherit;
+    transition: color .18s ease;
+    &:hover { color: var(--color-primary); }
+  }
+  span { opacity: .72; font-weight: 300; }
 }
+/* 与 ZuneHeader .windowControls 中「最小化 / 最大化 / 关闭」三枚按钮全局同一坐标 */
 .windowButtons {
-  position: absolute; z-index: 8; top: clamp(7px, .55vw, 13px); right: clamp(7px, .5vw, 12px); display: flex; align-items: center; gap: 1px; color: rgba(235, 238, 241, .58);
-  button { width: clamp(23px, 1.64vw, 40px); height: clamp(20px, 1.35vw, 33px); display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: transparent; color: inherit; cursor: pointer; transition: color .16s ease, background-color .16s ease; &:hover { color: #fff; background: rgba(255,255,255,.1); } }
+  position: absolute; z-index: 8; top: clamp(7px, .85vw, 16px); right: clamp(7px, .6vw, 12px); display: flex; align-items: center; gap: clamp(1px, .08vw, 2px); color: rgba(235, 238, 241, .58);
+  button { width: clamp(24px, 1.35vw, 28px); height: clamp(20px, 1.25vw, 26px); display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: transparent; color: inherit; cursor: pointer; transition: color .16s ease, background-color .16s ease; &:hover { color: #fff; background: rgba(255,255,255,.1); } }
 }
 .stage { position: absolute; inset: 0; z-index: 2; }
 .lyricVeil {
@@ -361,12 +444,12 @@ onBeforeUnmount(() => {
 
 .meta {
   position: absolute; z-index: 5; left: clamp(32px, 3.2vw, 72px); bottom: clamp(112px, 7.6vw, 180px);
-  display: flex; align-items: flex-start; max-width: 25vw;
+  display: flex; align-items: flex-start; max-width: 40vw;
   pointer-events: none;
   & > * { pointer-events: auto; }
 }
 .sleeve {
-  flex: none; width: clamp(104px, 8vw, 186px); height: clamp(104px, 8vw, 186px); padding: clamp(3px, .3vw, 6px); background: #fff; box-shadow: 0 4px 20px rgba(0, 0, 0, .44), 0 0 0 1px rgba(255,255,255,.15);
+  flex: none; width: clamp(150px, 17.5vw, 370px); height: clamp(150px, 17.5vw, 370px); padding: clamp(3px, .3vw, 6px); background: #fff; box-shadow: 0 4px 20px rgba(0, 0, 0, .44), 0 0 0 1px rgba(255,255,255,.15);
   img { width: 100%; height: 100%; display: block; object-fit: cover; -webkit-user-drag: none; }
 }
 .emptySleeve {
@@ -374,15 +457,15 @@ onBeforeUnmount(() => {
   i { position: absolute; width: 66%; aspect-ratio: 1; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; box-shadow: 0 0 0 12px rgba(255,255,255,.06), 0 0 0 25px rgba(255,255,255,.045); }
 }
 .info {
-  min-width: 0; max-width: clamp(135px, 12.8vw, 276px); margin-left: clamp(12px, .95vw, 22px); color: #f4f1f4; padding-top: clamp(1px, .2vw, 5px);
+  min-width: 0; max-width: clamp(175px, 15.8vw, 340px); margin-left: clamp(14px, 1.15vw, 26px); color: #f4f1f4; padding-top: clamp(1px, .2vw, 5px);
   text-shadow: 0 2px 12px rgba(0, 0, 0, .56), 0 1px 2px rgba(0, 0, 0, .5);
-  h1 { margin: 0; color: #fcfafc; font-size: clamp(15px, 1.08vw, 25px); font-weight: 650; line-height: 1.24; letter-spacing: .005em; overflow-wrap: anywhere; }
+  h1 { margin: 0; color: #fcfafc; font-size: clamp(21px, 1.72vw, 40px); font-weight: 650; line-height: 1.24; letter-spacing: .005em; overflow-wrap: anywhere; }
   p { margin: 0; line-height: 1.28; overflow-wrap: anywhere; }
-  .album { margin-top: clamp(4px, .28vw, 7px); color: #f8f4f7; font-size: clamp(13px, .92vw, 21px); font-weight: 300; letter-spacing: .02em; }
-  .song { margin-top: clamp(4px, .3vw, 8px); color: #f3eef2; font-size: clamp(12px, .86vw, 20px); font-weight: 300; letter-spacing: .035em; }
+  .album { margin-top: clamp(6px, .4vw, 10px); color: #f8f4f7; font-size: clamp(17px, 1.32vw, 30px); font-weight: 300; letter-spacing: .02em; }
+  .song { margin-top: clamp(6px, .4vw, 10px); color: #f3eef2; font-size: clamp(16px, 1.24vw, 28px); font-weight: 300; letter-spacing: .035em; }
 }
 .like {
-  margin-top: clamp(8px, .62vw, 14px); width: clamp(24px, 1.55vw, 36px); height: clamp(24px, 1.55vw, 36px); border-radius: 50%; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  margin-top: clamp(10px, .8vw, 16px); width: clamp(34px, 2.25vw, 50px); height: clamp(34px, 2.25vw, 50px); border-radius: 50%; padding: 0; display: inline-flex; align-items: center; justify-content: center;
   border: 1.3px solid rgba(244, 242, 245, .9); background: rgba(8, 12, 17, .13); color: #f7f3f7; cursor: pointer;
   transition: color .2s ease, border-color .2s ease, background-color .2s ease, transform .2s ease;
   &:hover { color: #fff; border-color: var(--color-primary); background: var(--color-primary-alpha-600); transform: scale(1.06); }
@@ -426,16 +509,17 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 1100px) {
-  .meta { bottom: 118px; left: 28px; max-width: 27vw; }
-  .sleeve { width: 96px; height: 96px; }
-  .info { max-width: 12.5vw; margin-left: 10px; }
-  .topMeta { right: 116px; }
+  .meta { bottom: 118px; left: 28px; max-width: 44vw; }
+  .sleeve { width: 136px; height: 136px; }
+  .info { max-width: 17vw; margin-left: 10px; }
+  .backOrb { left: 28px; }
+  .topMeta { right: clamp(110px, 26.9vw, 648px); }
 }
 @media (max-width: 760px) {
-  .meta { left: 20px; bottom: 116px; }
-  .sleeve { width: 80px; height: 80px; }
-  .info { max-width: 150px; margin-left: 10px; }
-  .backOrb { left: 16px; top: 16px; }
+  .meta { left: 20px; bottom: 116px; max-width: 60vw; }
+  .sleeve { width: 112px; height: 112px; }
+  .info { max-width: 190px; margin-left: 10px; }
+  .backOrb { left: 20px; top: 16px; }
   .topMeta { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

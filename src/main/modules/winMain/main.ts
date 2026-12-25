@@ -137,12 +137,13 @@ export const createWindow = () => {
     },
   }
   options.backgroundColor = theme.colors['--color-primary-light-1000'] || '#171017'
+  options.icon = path.join(global.staticPath, isWin ? 'icon.ico' : 'icon.png')
   if (global.lx.appSetting['common.startInFullscreen']) {
     options.fullscreen = true
     if (isLinux) options.resizable = true
   }
   browserWindow = new BrowserWindow(options)
-  browserWindow.setMinimumSize(975, 697)
+  browserWindow.setMinimumSize(1248, 786)
 
   const winURL = process.env.NODE_ENV !== 'production' ? 'http://localhost:9080' : `file://${path.join(encodePath(__dirname), 'index.html')}`
   void browserWindow.loadURL(winURL + `?os=${getPlatform()}&osver=${encodeURIComponent(getOSVersion())}&dt=${global.envParams.cmdParams.dt}&dark=${shouldUseDarkColors}&theme=${encodeURIComponent(JSON.stringify(theme))}`)
@@ -289,7 +290,7 @@ export const setMiniPlayerWindow = (enable: boolean, alwaysOnTop: boolean): bool
     browserWindow.setPosition(x, y)
   } else {
     if (!isMiniPlayerMode) return false
-    const restoreBounds = savedNormalBounds ? { ...savedNormalBounds, width: Math.max(975, savedNormalBounds.width), height: Math.max(697, savedNormalBounds.height) } : null
+    const restoreBounds = savedNormalBounds ? { ...savedNormalBounds, width: Math.max(1248, savedNormalBounds.width), height: Math.max(786, savedNormalBounds.height) } : null
     const restoreMaximized = savedMaximized
     isMiniPlayerMode = false
     savedNormalBounds = null
@@ -298,7 +299,7 @@ export const setMiniPlayerWindow = (enable: boolean, alwaysOnTop: boolean): bool
     browserWindow.setAlwaysOnTop(false)
     browserWindow.setResizable(true)
     browserWindow.setMaximizable(true)
-    browserWindow.setMinimumSize(975, 697)
+    browserWindow.setMinimumSize(1248, 786)
     if (restoreMaximized) {
       if (restoreBounds && !browserWindow.isMaximized()) browserWindow.setBounds(restoreBounds)
       browserWindow.maximize()
@@ -316,8 +317,8 @@ export const setWindowBounds = (options: Partial<Electron.Rectangle>) => {
   const next: Partial<Electron.Rectangle> = {}
   if (options.x != null) next.x = Math.round(options.x)
   if (options.y != null) next.y = Math.round(options.y)
-  if (options.width != null) next.width = Math.max(975, Math.round(options.width))
-  if (options.height != null) next.height = Math.max(697, Math.round(options.height))
+  if (options.width != null) next.width = Math.max(1248, Math.round(options.width))
+  if (options.height != null) next.height = Math.max(786, Math.round(options.height))
   browserWindow.setBounds(next, false)
 }
 export const setProgressBar = (progress: number, options?: Electron.ProgressBarOptions) => {

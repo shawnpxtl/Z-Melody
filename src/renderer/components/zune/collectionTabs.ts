@@ -22,6 +22,9 @@ export const collectionPivots: CollectionPivotItem[] = [
 // 歌单页当前选中的列表 id（默认「试听列表」）
 export const selectedPlaylistId = ref<string>('default')
 
+// 收藏页顶栏「搜索歌单内歌曲...」本地过滤词（仅过滤当前打开歌单的歌曲，不影响在线搜索 searchText）
+export const collectionPlaylistFilter = ref('')
+
 // 歌单页右上角三个管理按钮对应的弹窗状态（rename 供歌单右键「重命名」使用）
 export type PlaylistModalKind = 'sync' | 'new' | 'update' | 'rename'
 export const playlistModal = ref<PlaylistModalKind | null>(null)

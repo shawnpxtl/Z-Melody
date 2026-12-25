@@ -13,7 +13,7 @@
           <base-btn :disabled="!ready" @click="playAll">{{ $t('list__play') }}</base-btn>
           <base-btn :disabled="!ready" @click="collect">{{ $t('list__collect') }}</base-btn>
         </template>
-        <base-btn @click="back">{{ $t('back') }}</base-btn>
+        <base-btn v-if="!isDetail" @click="back">{{ $t('back') }}</base-btn>
       </div>
     </div>
     <div :class="$style.content">
@@ -23,7 +23,7 @@
         <base-btn v-if="!view.loading && view.page > 1" @click="go(view.page - 1)">{{ $t('back') }}</base-btn>
       </div>
       <material-online-list
-        v-else-if="isDetail" :key="view.key" :list="view.data.list" :no-item="''"
+        v-else-if="isDetail" :key="view.key" :list="view.data.list" :no-item="''" context-play
         :page="view.page" :limit="view.data.limit" :total="view.data.total"
         check-api-source @play-list="play" @toggle-page="go"
       />

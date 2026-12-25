@@ -369,7 +369,7 @@ const setLyric = (lyricLineText?: string) => {
   }
 }
 
-const defaultTip = 'LX Music Blive Z'
+const defaultTip = 'Z Melody'
 const setTip = () => {
   if (!tray) return
 

@@ -246,7 +246,7 @@ const handleToggleSource = (id: LX.OnlineSource) => {
   flex: none;
   display: flex;
   align-items: center;
-  gap: clamp(12px, 1.05vw, 26px);
+  gap: clamp(10px, 1.05vw, 20px);
   line-height: 1;
 }
 .subTab {
@@ -254,27 +254,27 @@ const handleToggleSource = (id: LX.OnlineSource) => {
   background: transparent;
   padding: 0;
   cursor: pointer;
-  color: var(--zh-muted);
-  font-family: 'Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI', sans-serif;
-  font-size: clamp(12px, .8vw, 19px);
+  color: var(--zh-sub, #83878a);
+  font-family: var(--app-font-family);
+  font-size: clamp(13px, .95vw, 17px);
   font-weight: 400;
-  letter-spacing: .06em;
+  letter-spacing: .04em;
   white-space: nowrap;
   pointer-events: auto;
   -webkit-app-region: no-drag;
   transition: color .18s ease;
-  &:hover { color: var(--zh-strong); }
+  &:hover { color: var(--zh-sub-hover, #1a1a1a); }
 }
-.activeSub {
-  color: var(--zh-strong);
+.subTab.activeSub, .activeSub, .subTab.activeSub:hover {
+  color: var(--zh-sub-active, #000);
   font-weight: 700;
 }
 .playlistFilters {
   flex: none;
   display: flex;
   align-items: center;
-  gap: clamp(12px, 1.05vw, 26px);
-  margin-left: clamp(20px, 2vw, 46px);
+  gap: clamp(10px, 1.05vw, 20px);
+  margin-left: clamp(14px, 1.4vw, 28px);
   line-height: 1;
   pointer-events: auto;
   -webkit-app-region: no-drag;
@@ -323,7 +323,7 @@ const handleToggleSource = (id: LX.OnlineSource) => {
   border-radius: 2px;
   background: transparent;
   color: #4f4a4f;
-  font-family: 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-family: var(--app-font-family);
   font-size: 13px;
   cursor: pointer;
   transition: background-color .15s ease, color .15s ease;
@@ -373,7 +373,7 @@ const handleToggleSource = (id: LX.OnlineSource) => {
   background: transparent;
   color: #4f4a4f;
   text-align: left;
-  font-family: 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-family: var(--app-font-family);
   font-size: 13px;
   font-weight: 400;
   cursor: pointer;

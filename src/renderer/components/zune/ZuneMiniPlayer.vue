@@ -174,7 +174,7 @@ const leaveMini = () => { void setMiniPlayerMode(false) }
   user-select: none;
   -webkit-app-region: drag;
   -webkit-user-select: none;
-  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  font-family: var(--app-font-family);
   &, * { box-sizing: border-box; }
   button { font: inherit; -webkit-app-region: no-drag; cursor: pointer; padding: 0; }
   button:focus-visible { outline: 1px solid #888; outline-offset: 1px; }

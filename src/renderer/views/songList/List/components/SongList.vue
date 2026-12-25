@@ -1,6 +1,6 @@
 <template>
   <div :class="$style.container">
-    <div v-show="!props.listInfo.noItemLabel" ref="dom_list_ref" :class="$style.listContent" class="scroll">
+    <div v-show="!props.listInfo.noItemLabel" ref="dom_list_ref" :class="[$style.listContent, props.catalog ? $style.catalogCards : '']" class="scroll">
       <ul>
         <li v-for="item in props.listInfo.list" :key="item.id" :class="$style.item" @click="toDetail(item)" @contextmenu="openCardMenu($event, item)">
           <div :class="$style.image">
@@ -154,7 +154,11 @@ defineExpose({
   flex-flow: column nowrap;
   font-size: 14px;
   box-sizing: border-box;
-  padding: 15px 15px 0;
+  padding: 15px var(--zune-page-pad-x) 0;
+
+  &.catalogCards {
+    padding: 15px 15px 0;
+  }
 
   ul {
     display: flex;

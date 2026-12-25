@@ -6,11 +6,13 @@ import { appSetting } from '@renderer/store/setting'
 import { type Ref } from '@common/utils/vueTools'
 import { playList } from '@renderer/core/player'
 import { LIST_IDS } from '@common/constants'
+import { setPlayContext } from '@renderer/components/zune/playContext'
 
 export default ({ selectedList, props, removeAllSelect, emit }: {
   selectedList: Ref<LX.Music.MusicInfoOnline[]>
   props: {
     list: LX.Music.MusicInfoOnline[]
+    contextPlay?: boolean
   }
   removeAllSelect: () => void
   emit: (event: 'show-menu' | 'play-list' | 'togglePage', ...args: any[]) => void
@@ -19,6 +21,12 @@ export default ({ selectedList, props, removeAllSelect, emit }: {
   let clickIndex = -1
 
   const handlePlayMusic = async(index: number, single: boolean) => {
+    // 已有歌单/专辑/榜单内点歌：按当前列表上下文播放，不写入试听列表（default）
+    if (props.contextPlay) {
+      removeAllSelect()
+      emit('play-list', index)
+      return
+    }
     let targetSong = props.list[index]
     const defaultListMusics = await getListMusics(defaultList.id)
     if (selectedList.value.length && !single) {
@@ -29,6 +37,7 @@ export default ({ selectedList, props, removeAllSelect, emit }: {
     }
     let targetIndex = defaultListMusics.findIndex(s => s.id === targetSong.id)
     if (targetIndex > -1) {
+      setPlayContext('search')
       playList(defaultList.id, targetIndex)
     }
   }

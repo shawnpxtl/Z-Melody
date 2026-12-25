@@ -125,18 +125,25 @@ export const applyElectronEnvParams = () => {
 }
 
 export const setUserDataPath = () => {
-  // 🌟 独立数据目录：数据保存在 Roaming/lx-music-blive-z，与原版 LX Music 的数据目录区分开
+  // 🌟 独立数据目录：数据保存在 Roaming/Z-Melody，与原版 LX Music 的数据目录区分开
   const appDataDir = app.getPath('appData')
-  const dataPath = path.join(appDataDir, 'lx-music-blive-z')
-  // 兼容旧品牌目录：首次升级到 LX Music Blive Z 时把旧数据整体迁移过来
+  const dataPath = path.join(appDataDir, 'Z-Melody')
+  // 兼容旧品牌目录：首次升级到 Z Melody 时依次把旧 lx-music-blive-z / lx-blive-desktop 目录整体迁移过来
+  const legacyBrandDataPath = path.join(appDataDir, 'lx-music-blive-z')
   const legacyDataPath = path.join(appDataDir, 'lx-blive-desktop')
-  if (!existsSync(dataPath) && existsSync(legacyDataPath)) {
-    try {
-      renameSync(legacyDataPath, dataPath)
-    } catch {}
+  if (!existsSync(dataPath)) {
+    for (const legacy of [legacyBrandDataPath, legacyDataPath]) {
+      if (!existsSync(legacy)) continue
+      try {
+        renameSync(legacy, dataPath)
+      } catch {}
+      if (existsSync(dataPath)) break
+    }
   }
-  app.setPath('userData', dataPath)
-  app.setPath('sessionData', dataPath)
+  // 极端情况下旧目录被占用导致改名失败时，本次仍沿用旧目录，避免读不到歌单与设置
+  const resolvedDataPath = existsSync(dataPath) || !existsSync(legacyBrandDataPath) ? dataPath : legacyBrandDataPath
+  app.setPath('userData', resolvedDataPath)
+  app.setPath('sessionData', resolvedDataPath)
 
   // windows平台下如果应用目录下存在 portable 文件夹则将数据存在此文件下
   if (process.platform == 'win32') {
@@ -161,9 +168,9 @@ export const registerDeeplink = (startApp: () => void) => {
     // Set the path of electron.exe and your app.
     // These two additional parameters are only available on windows.
     // console.log(process.execPath, process.argv)
-    app.setAsDefaultProtocolClient('lxblivez', process.execPath, process.argv.slice(1))
+    ;['zmelody', 'lxmusic'].forEach(s => app.setAsDefaultProtocolClient(s, process.execPath, process.argv.slice(1)))
   } else {
-    app.setAsDefaultProtocolClient('lxblivez')
+    ;['zmelody', 'lxmusic'].forEach(s => app.setAsDefaultProtocolClient(s))
   }
 
   // deep link

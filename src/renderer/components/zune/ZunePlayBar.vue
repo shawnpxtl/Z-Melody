@@ -2,7 +2,7 @@
 <template>
   <footer :class="[$style.player, { [$style.dark]: isDark, [$style.detail]: detail }]">
     <zune-spectrum />
-    <div :class="$style.leftIcons" ignore-tip>
+    <div ref="leftIconsRef" :class="$style.leftIcons" :style="{ transform: leftIconsShift ? 'translateY(' + leftIconsShift + 'px)' : 'none' }" ignore-tip>
       <!-- 左下角还原为 Zune 原版 3 个按钮：下载、试听列表、我的列表（收藏-播放列表） -->
       <button v-if="appSetting['download.enable']" type="button" ignore-tip :class="$style.deviceBtn" :aria-label="$t('download')" @click="go('/download')">
         <zune-icon name="phone" :size="iconLarge" :stroke-width="1.45" />
@@ -15,7 +15,25 @@
       </button>
     </div>
 
-    <div :class="$style.center" :aria-label="nowTitle">
+    <!-- 播放详情页左下角：复刻动态字体歌词界面入口（与专辑图左对齐、与播放控件中心对齐） -->
+    <button
+      v-if="detail"
+      ref="kineticBtnRef"
+      type="button"
+      ignore-tip
+      :class="$style.kineticTrigger"
+      :style="{ opacity: kineticBtnReady ? 1 : 0, transform: kineticBtnShift ? 'translateY(' + kineticBtnShift + 'px)' : 'none' }"
+      aria-label="打开动态歌词界面"
+      data-control="open-kinetic-player"
+      @click.stop="openKineticPlayer"
+    >
+      <zune-icon name="lyrics" :size="kineticIconSize" :stroke-width="1.75" />
+    </button>
+
+    <!-- 音效设置入口：详情页左下圆钮（动态歌词入口）右侧，同款圆形轮廓 + Zune 音效面板 -->
+    <ZuneSoundEffect v-if="detail" :shift-y="kineticBtnShift" :ready="kineticBtnReady" />
+
+    <div ref="centerBoxRef" :class="$style.center" :aria-label="nowTitle">
       <button v-if="!detail" type="button" ignore-tip :class="$style.art" :aria-label="$t('player__pic_tip')" @click="showDetail">
         <img v-if="musicInfo.pic" :src="musicInfo.pic" alt="" draggable="false" />
         <span v-else :class="$style.artFallback"><zune-icon name="disc" :size="30" :stroke-width="1.4" /></span>
@@ -43,9 +61,23 @@
       </div>
     </div>
 
-    <div :class="$style.right">
-      <div :class="$style.controlsRow">
+    <div ref="rightBoxRef" :class="$style.right" :style="{ transform: (rightBoxShiftX || rightBoxShift) ? ('translate(' + rightBoxShiftX + 'px, ' + rightBoxShift + 'px)') : 'none' }">
+      <div ref="controlsRowRef" :class="$style.controlsRow">
         <button v-if="detail" type="button" ignore-tip :class="[$style.plainBtn, $style.pink]" :aria-label="$t('player__play_toggle_mode_list_loop')" @click="goQueue"><zune-icon name="list-bars" :size="plainSize" /></button>
+        <!-- Smart DJ：仅在歌单内且歌曲数超过 8 首时出现，放在模式按钮左侧 -->
+        <button v-if="smartDjVisible" type="button" ignore-tip :class="[$style.lxBtn, $style.smartDjBtn]" aria-label="Smart DJ 随机环绕" title="Smart DJ：随机 8 曲环绕当前歌曲" data-control="smart-dj" @click="onSmartDjClick">
+          <svg :class="$style.svgIcon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="6" height="6" fill="currentColor" opacity=".5" />
+            <rect x="9" y="2.5" width="6" height="6" fill="currentColor" />
+            <rect x="15.5" y="2.5" width="6" height="6" fill="currentColor" opacity=".5" />
+            <rect x="2.5" y="9" width="6" height="6" fill="currentColor" />
+            <rect x="9" y="9" width="6" height="6" fill="currentColor" opacity=".35" />
+            <rect x="15.5" y="9" width="6" height="6" fill="currentColor" />
+            <rect x="2.5" y="15.5" width="6" height="6" fill="currentColor" opacity=".5" />
+            <rect x="9" y="15.5" width="6" height="6" fill="currentColor" />
+            <rect x="15.5" y="15.5" width="6" height="6" fill="currentColor" opacity=".5" />
+          </svg>
+        </button>
         <!-- 播放模式：LX 原版单模式图标 + 5 模式白底弹窗 -->
         <div :class="$style.modeWrap" ignore-tip @mouseenter="openModePopup" @mouseleave="scheduleCloseModePopup" @focusin="openModePopup" @focusout="scheduleCloseModePopup">
           <button type="button" ignore-tip :class="$style.lxBtn" :aria-label="nextTogglePlayName" :aria-expanded="modePopupOpen" aria-haspopup="true" data-control="play-mode" @click="openModePopup">
@@ -66,26 +98,75 @@
         <button type="button" :class="[$style.orb, $style.orbSmall]" :aria-label="$t('player__prev')" :title="$t('player__prev')" @click="playPrev()">
           <zune-icon name="prev" :size="smallSolid" />
         </button>
-        <button type="button" :class="[$style.orb, $style.orbLarge]" :aria-label="playingVisual ? $t('player__pause') : $t('player__play')" :title="playingVisual ? $t('player__pause') : $t('player__play')" @click="togglePlay()">
+        <button ref="playBtnRef" type="button" :class="[$style.orb, $style.orbLarge]" :aria-label="playingVisual ? $t('player__pause') : $t('player__play')" :title="playingVisual ? $t('player__pause') : $t('player__play')" @click="togglePlay()">
           <zune-icon :name="playingVisual ? 'pause' : 'play'" :size="largeSolid" />
         </button>
         <button type="button" :class="[$style.orb, $style.orbSmall]" :aria-label="$t('player__next')" :title="$t('player__next')" @click="playNext()">
           <zune-icon name="next" :size="smallSolid" />
         </button>
-        <span :class="[$style.miniEq, { [$style.eqPlaying]: playingVisual }]" aria-hidden="true">
-          <i v-for="n in 5" :key="n" />
-        </span>
+        <div ref="eqWrapRef" :class="$style.eqWrap" ignore-tip>
+          <button type="button" ignore-tip :class="[$style.miniEq, { [$style.eqPlaying]: playingVisual }]" aria-label="当前播放列表" title="当前播放列表" :aria-expanded="queuePopupOpen" aria-haspopup="true" data-control="current-queue" @click.stop="toggleQueuePopup">
+            <i v-for="n in 5" :key="n" />
+          </button>
+          <transition name="zune-queue-pop">
+            <div v-if="queuePopupOpen" :class="$style.queuePopup" role="dialog" aria-label="当前播放列表" @click.stop>
+              <div :class="$style.queueHeader">
+                <strong>当前播放列表</strong>
+                <div :class="$style.queueHeaderRight">
+                  <span :class="$style.queueCount">{{ queueSongs.length }} 首</span>
+                  <button
+                    type="button"
+                    ignore-tip
+                    :class="$style.queueClearBtn"
+                    :disabled="!queueSongs.length || queueClearing"
+                    aria-label="清空播放列表"
+                    title="清空播放列表"
+                    data-control="clear-queue"
+                    @click.stop="queueConfirmClear = true"
+                  >清空</button>
+                </div>
+              </div>
+              <div v-if="queueConfirmClear" :class="$style.queueConfirm" role="alertdialog" aria-label="确认清空播放列表">
+                <span :class="$style.queueConfirmText">{{ queueClearHint }}</span>
+                <div :class="$style.queueConfirmActions">
+                  <button type="button" ignore-tip :class="$style.queueConfirmCancel" data-control="cancel-clear-queue" @click.stop="queueConfirmClear = false">取消</button>
+                  <button type="button" ignore-tip :class="$style.queueConfirmOk" :disabled="queueClearing" data-control="confirm-clear-queue" @click.stop="confirmClearQueue">确定清空</button>
+                </div>
+              </div>
+              <div ref="queueBodyRef" :class="$style.queueBody" class="scroll">
+                <button
+                  v-for="(song, idx) in queueSongs"
+                  :key="song.id + ':' + idx"
+                  type="button"
+                  ignore-tip
+                  :class="[$style.queueRow, { [$style.queueRowActive]: musicInfo.id && song.id === musicInfo.id }]"
+                  :data-queue-playing="musicInfo.id && song.id === musicInfo.id ? '1' : undefined"
+                  :aria-label="`播放 ${song.name}`"
+                  @click="playQueueRow(idx)"
+                >
+                  <span :class="$style.queueIndex">{{ musicInfo.id && song.id === musicInfo.id ? '▶' : idx + 1 }}</span>
+                  <span :class="$style.queueMeta">
+                    <strong>{{ song.name }}</strong>
+                    <small>{{ song.singer || '' }}</small>
+                  </span>
+                </button>
+                <div v-if="!queueSongs.length" :class="$style.queueEmpty">当前播放列表为空</div>
+              </div>
+            </div>
+          </transition>
+        </div>
         <button type="button" ignore-tip :class="[$style.lxBtn, $style.rightLrcBtn, { [$style.lxOn]: appSetting['desktopLyric.enable'] }]" :aria-label="toggleDesktopLyricBtnTitle" :aria-pressed="appSetting['desktopLyric.enable']" @click="toggleDesktopLyric" @contextmenu.prevent="toggleLockDesktopLyric">
           <svg :class="[$style.svgIcon, $style.lrcIcon]" viewBox="0 0 512 512" aria-hidden="true">
             <use :xlink:href="appSetting['desktopLyric.enable'] ? '#icon-desktop-lyric-on' : '#icon-desktop-lyric-off'" />
           </svg>
         </button>
         <span :class="$style.closeSlot">
-          <button v-if="detail" type="button" ignore-tip :class="[$style.plainBtn, $style.detailClose]" :aria-label="$t('player__hide_detail_tip')" :title="$t('player__hide_detail_tip')" @click="closeDetail"><zune-icon name="close" :size="plainSize" :stroke-width="2" /></button>
+          <!-- 原关闭按钮位置替换为倍速播放控件 -->
+          <ZunePlaybackRate />
         </span>
       </div>
       <!-- 音量区：默认显示「音量 N」，鼠标飘过变为 喇叭 + 横向音量条 + 数值（不引起上方控制键位移） -->
-      <div :class="$style.volume" ignore-tip @wheel.prevent="adjustVolume">
+      <div ref="volAreaRef" :class="$style.volume" :style="{ transform: volumeShift ? 'translateX(' + volumeShift + 'px)' : 'none' }" ignore-tip @wheel.prevent="adjustVolume">
         <div :class="$style.volLabel" aria-hidden="true">音量 <span>{{ volumeLabel }}</span></div>
         <div :class="$style.volHover">
           <button type="button" ignore-tip title="" :class="$style.volMuteBtn" :aria-label="isMute ? '取消静音' : '静音'" @click.stop="toggleMute">
@@ -103,30 +184,35 @@
 
 <script setup lang="ts">
 /* eslint-disable */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from '@common/utils/vueTools'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from '@common/utils/vueTools'
 import { useRoute, useRouter } from '@common/utils/vueRouter'
 import ZuneIcon from './ZuneIcon.vue'
 import ZuneSpectrum from './ZuneSpectrum.vue'
+import ZuneSoundEffect from './ZuneSoundEffect.vue'
+import ZunePlaybackRate from './ZunePlaybackRate.vue'
 import {
   isPlay,
   isShowPlayerDetail,
   musicInfo,
+  playInfo,
   playMusicInfo,
 } from '@renderer/store/player/state'
 import { playProgress } from '@renderer/store/player/playProgress'
-import { setShowPlayerDetail } from '@renderer/store/player/action'
+import { setShowPlayerDetail, setPlayMusicInfo, clearTempPlayeList } from '@renderer/store/player/action'
 import { appSetting } from '@renderer/store/setting'
 import { volume, isMute } from '@renderer/store/player/volume'
 import { togglePlay } from '@renderer/core/player'
-import { playPrev, playNext } from '@renderer/core/player/action'
+import { playPrev, playNext, playList, stop } from '@renderer/core/player/action'
 import { setCurrentTime } from '@renderer/plugins/player'
 import useNextTogglePlay from '@renderer/utils/compositions/useNextTogglePlay'
 import useToggleDesktopLyric from '@renderer/utils/compositions/useToggleDesktopLyric'
 import { useI18n } from '@renderer/plugins/i18n'
-import { addListMusics, getListMusicsFromCache } from '@renderer/store/list/action'
-import { listUpdateTimes } from '@renderer/store/list/state'
+import { addListMusics, getListMusicsFromCache, clearListMusics } from '@renderer/store/list/action'
+import { listUpdateTimes, listChangeVersions } from '@renderer/store/list/state'
 import { LIST_IDS } from '@common/constants'
 import { collectionTab, selectedPlaylistId } from './collectionTabs'
+import { loadQueueEntries, openSmartDj, playContext, smartDjOpen, setPlayContext } from './playContext'
+import { openKineticPlayer } from './kineticPlayer'
 
 const props = withDefaults(defineProps<{ detail?: boolean }>(), { detail: false })
 const route = useRoute()
@@ -295,12 +381,117 @@ const goMyList = () => {
   go('/collection')
 }
 const goQueue = () => {
-  const target = playMusicInfo.listId || LIST_IDS.DEFAULT
+  const target = playInfo.playerListId || playMusicInfo.listId || LIST_IDS.DEFAULT
   selectedPlaylistId.value = target === LIST_IDS.TEMP ? LIST_IDS.DEFAULT : target
   collectionTab.value = 'songlist'
   setShowPlayerDetail(false)
   void router.push({ path: '/collection' })
 }
+
+// Smart DJ 与当前播放列表（均衡条图标点击弹出）
+const eqWrapRef = ref<HTMLElement | null>(null)
+const queuePopupOpen = ref(false)
+const queueEntries = ref<Array<{ song: any, queueIndex: number }>>([])
+const queueSongs = computed(() => queueEntries.value.map(e => e.song))
+// 记住弹窗最近展示的列表，避免清空后 playerListId 置空导致弹窗回退跳去显示 default 列表
+const lastQueueListId = ref(playInfo.playerListId || playMusicInfo.listId || LIST_IDS.DEFAULT)
+const queueListId = computed(() => playInfo.playerListId || playMusicInfo.listId || lastQueueListId.value)
+let queueSeq = 0
+const queueBodyRef = ref<HTMLElement | null>(null)
+// 将当前正在播放的行滚动定位到弹窗可视区中间（打开时瞬时定位，切歌时平滑跟随）
+const scrollQueueToActive = (behavior: ScrollBehavior = 'auto') => {
+  const body = queueBodyRef.value
+  if (!body) return
+  const activeRow = body.querySelector<HTMLElement>('[data-queue-playing="1"]')
+  if (!activeRow) return
+  const br = body.getBoundingClientRect()
+  const rr = activeRow.getBoundingClientRect()
+  const delta = (rr.top + rr.bottom) / 2 - (br.top + br.bottom) / 2
+  body.scrollTo({ top: body.scrollTop + delta, behavior })
+}
+const refreshQueueSongs = async() => {
+  const seq = ++queueSeq
+  const list = await loadQueueEntries(queueListId.value)
+  if (seq !== queueSeq) return
+  queueEntries.value = list
+  if (queuePopupOpen.value) {
+    void nextTick(() => { scrollQueueToActive('auto') })
+  }
+}
+const smartDjVisible = computed(() => playContext.kind === 'songlist' && queueEntries.value.length > 8 && hasTrack.value)
+const onSmartDjClick = () => {
+  queuePopupOpen.value = false
+  modePopupOpen.value = false
+  openSmartDj()
+}
+const queueConfirmClear = ref(false)
+const queueClearing = ref(false)
+const queueClearHint = computed(() => {
+  const id = queueListId.value
+  if (id === LIST_IDS.TEMP) return '将清空当前临时播放队列并停止播放，不会影响已保存的歌单。'
+  if (id === LIST_IDS.DEFAULT) return '将清空「试听列表」内的所有歌曲并停止播放。'
+  return '当前播放的是已保存的歌单，清空会同时删除该歌单内的歌曲并停止播放。'
+})
+const confirmClearQueue = async() => {
+  if (queueClearing.value || !queueSongs.value.length) return
+  const targetListId = queueListId.value
+  queueClearing.value = true
+  try {
+    await clearListMusics([targetListId])
+    clearTempPlayeList()
+    window.lx.isPlayedStop = true
+    stop()
+    setTimeout(() => {
+      setPlayMusicInfo(null, null)
+    }, 0)
+    setPlayContext('other')
+    queueEntries.value = []
+    queueConfirmClear.value = false
+    setTimeout(() => {
+      if (queueListId.value === targetListId) void refreshQueueSongs()
+    }, 150)
+  } catch (err) {
+    console.warn('[zune-playbar] clear queue failed', err)
+  } finally {
+    queueClearing.value = false
+  }
+}
+const toggleQueuePopup = () => {
+  queuePopupOpen.value = !queuePopupOpen.value
+  queueConfirmClear.value = false
+  if (queuePopupOpen.value) {
+    modePopupOpen.value = false
+    void refreshQueueSongs()
+  }
+}
+const playQueueRow = (index: number) => {
+  const entry = queueEntries.value[index]
+  if (!entry) return
+  playList(queueListId.value, entry.queueIndex)
+}
+const onDocClickForQueue = (e: MouseEvent) => {
+  if (!queuePopupOpen.value) return
+  if (eqWrapRef.value && e.target instanceof Node && eqWrapRef.value.contains(e.target)) return
+  queuePopupOpen.value = false
+  queueConfirmClear.value = false
+}
+const onKeydownForQueue = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && queuePopupOpen.value) {
+    if (queueConfirmClear.value) queueConfirmClear.value = false
+    else queuePopupOpen.value = false
+  }
+}
+watch(queueListId, (id) => {
+  lastQueueListId.value = id
+  queueConfirmClear.value = false
+  void refreshQueueSongs()
+}, { immediate: true })
+watch(() => listChangeVersions[queueListId.value] || 0, () => { void refreshQueueSongs() })
+watch(() => musicInfo.id, () => {
+  if (!queuePopupOpen.value) return
+  void nextTick(() => { scrollQueueToActive('smooth') })
+})
+watch(smartDjOpen, open => { if (open) queuePopupOpen.value = false })
 
 // Scrubbing is real: click or drag this Zune track to seek the underlying
 // audio element, and keyboard arrows move five seconds at a time.
@@ -332,12 +523,123 @@ const handleSeekKey = (e: KeyboardEvent) => {
     setCurrentTime(Math.max(0, Math.min(maxPlayTime.value, nowPlayTime.value + (e.key === 'ArrowRight' ? 5 : -5))), true)
   }
 }
+// 音量区水平中心对齐大播放圆钮（prev / play / next 组中心），不受右侧歌词/关闭槽位影响
+const rightBoxRef = ref<HTMLElement | null>(null)
+const controlsRowRef = ref<HTMLElement | null>(null)
+const playBtnRef = ref<HTMLElement | null>(null)
+const volAreaRef = ref<HTMLElement | null>(null)
+const volumeShift = ref(0)
+const leftIconsRef = ref<HTMLElement | null>(null)
+const leftIconsShift = ref(0)
+const centerBoxRef = ref<HTMLElement | null>(null)
+const rightBoxShift = ref(0)
+const rightBoxShiftX = ref(0)
+const kineticBtnRef = ref<HTMLElement | null>(null)
+const kineticBtnShift = ref(0)
+const kineticBtnReady = ref(false)
+const kineticIconSize = computed(() => 'clamp(17px, 1.25vw, 24px)')
+let volResizeObs: ResizeObserver | null = null
+const syncVolumeCenter = () => {
+  const btn = playBtnRef.value
+  if (!btn) return
+  const br = btn.getBoundingClientRect()
+  const centerBox = centerBoxRef.value
+  const cb = centerBox ? centerBox.getBoundingClientRect() : null
+  // 首页：以播放/上下一曲组中心对齐中间封面信息块中心；
+  // 详情页：直接读取首页播放圆钮的实际中心 X/Y，让详情页播放/上下一曲与首页对应位置完全一致（prev/next 与 play 等宽对称，故三者同时对齐）
+  let targetY = 0
+  let targetX = 0
+  if (props.detail) {
+    const mainFoot = [...document.querySelectorAll('footer')].find(f => !f.closest('.play-detail') && f.querySelector('button[aria-label="暂停"], button[aria-label="播放"]'))
+    const mainBtn = mainFoot ? mainFoot.querySelector('button[aria-label="暂停"], button[aria-label="播放"]') : null
+    if (mainBtn) {
+      const mr = mainBtn.getBoundingClientRect()
+      targetY = (mr.top + mr.bottom) / 2
+      targetX = (mr.left + mr.right) / 2
+    }
+  }
+  if (!targetY) targetY = cb && cb.width > 0 && cb.height > 0 ? (cb.top + cb.bottom) / 2 : (br.top + br.bottom) / 2
+  let changed = false
+  const vol = volAreaRef.value
+  if (vol) {
+    const vr = vol.getBoundingClientRect()
+    const diff = (vr.left + vr.right) / 2 - (br.left + br.right) / 2
+    if (Math.abs(diff) > 0.3) {
+      volumeShift.value = +(volumeShift.value - diff).toFixed(2)
+      changed = true
+    }
+  }
+  const leftIcons = leftIconsRef.value
+  if (leftIcons) {
+    const lr = leftIcons.getBoundingClientRect()
+    if (lr.width > 0 && lr.height > 0) {
+      const yDiff = (lr.top + lr.bottom) / 2 - targetY
+      if (Math.abs(yDiff) > 0.3) {
+        leftIconsShift.value = +(leftIconsShift.value - yDiff).toFixed(2)
+        changed = true
+      }
+    }
+  }
+  if (rightBoxRef.value) {
+    const rb = rightBoxRef.value.getBoundingClientRect()
+    if (rb.width > 0 && rb.height > 0) {
+      // 始终以播放圆钮中心对齐目标线（首页即中间封面中心，详情页即首页播放圆钮中心）
+      const pb = btn.getBoundingClientRect()
+      const ryDiff = (pb.top + pb.bottom) / 2 - targetY
+      if (Math.abs(ryDiff) > 0.3) {
+        rightBoxShift.value = +(rightBoxShift.value - ryDiff).toFixed(2)
+        changed = true
+      }
+      const wantX = targetX || pb.left + pb.width / 2
+      const rxDiff = (pb.left + pb.right) / 2 - wantX
+      if (Math.abs(rxDiff) > 0.3) {
+        rightBoxShiftX.value = +(rightBoxShiftX.value - rxDiff).toFixed(2)
+        changed = true
+      }
+    }
+  }
+  // 详情页左下角动态歌词入口按钮：中心 Y 对齐播放钮中心，左边缘由 CSS 与专辑图 left 完全一致
+  if (props.detail && kineticBtnRef.value) {
+    const kr = kineticBtnRef.value.getBoundingClientRect()
+    const pb2 = btn.getBoundingClientRect()
+    if (kr.width > 0 && kr.height > 0) {
+      const kDiff = (kr.top + kr.bottom) / 2 - (pb2.top + pb2.bottom) / 2
+      if (Math.abs(kDiff) > 0.3) {
+        kineticBtnShift.value = +(kineticBtnShift.value - kDiff).toFixed(2)
+        changed = true
+      }
+      if (Math.abs(kDiff) < 1.2) kineticBtnReady.value = true
+    }
+  }
+  if (changed) requestAnimationFrame(() => syncVolumeCenter())
+}
+onMounted(() => {
+  requestAnimationFrame(syncVolumeCenter)
+  setTimeout(syncVolumeCenter, 400)
+  window.addEventListener('resize', syncVolumeCenter)
+  if (typeof ResizeObserver !== 'undefined') {
+    volResizeObs = new ResizeObserver(() => { requestAnimationFrame(syncVolumeCenter) })
+    if (controlsRowRef.value) volResizeObs.observe(controlsRowRef.value)
+    if (rightBoxRef.value) volResizeObs.observe(rightBoxRef.value)
+    if (leftIconsRef.value) volResizeObs.observe(leftIconsRef.value)
+    if (centerBoxRef.value) volResizeObs.observe(centerBoxRef.value)
+  }
+  watch(smartDjVisible, () => { setTimeout(syncVolumeCenter, 60) })
+  watch(() => props.detail, () => { setTimeout(syncVolumeCenter, 60) })
+})
+onBeforeUnmount(() => {
+  volResizeObs?.disconnect()
+  window.removeEventListener('resize', syncVolumeCenter)
+})
+
 onMounted(() => {
   startMetaTimer()
   window.addEventListener('pointermove', handleSeekMove)
   window.addEventListener('pointerup', handleSeekUp)
   window.addEventListener('pointermove', handleVolMove)
   window.addEventListener('pointerup', handleVolUp)
+  document.addEventListener('click', onDocClickForQueue)
+  window.addEventListener('keydown', onKeydownForQueue)
 })
 onBeforeUnmount(() => {
   if (metaTimer) clearInterval(metaTimer)
@@ -346,6 +648,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointerup', handleSeekUp)
   window.removeEventListener('pointermove', handleVolMove)
   window.removeEventListener('pointerup', handleVolUp)
+  document.removeEventListener('click', onDocClickForQueue)
+  window.removeEventListener('keydown', onKeydownForQueue)
 })
 </script>
 
@@ -368,7 +672,7 @@ onBeforeUnmount(() => {
   color: var(--zune-text);
   background: #fff;
   pointer-events: none;
-  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-family: var(--app-font-family);
   -webkit-app-region: no-drag;
   transition: background-color .45s ease, color .45s ease;
 
@@ -536,8 +840,102 @@ onBeforeUnmount(() => {
   &:hover { color: var(--color-primary); background: rgba(0, 0, 0, .04); }
 }
 .modeItemActive { color: #6d6d6d; }
+.smartDjBtn { color: var(--color-primary); }
+.queuePopup {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  right: -26px;
+  width: clamp(300px, 23vw, 400px);
+  height: clamp(280px, 44vh, 480px);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #242024;
+  border: 1px solid rgba(0, 0, 0, .07);
+  box-shadow: 0 14px 38px rgba(20, 8, 20, .24), 0 2px 8px rgba(0, 0, 0, .08);
+  z-index: 350;
+  pointer-events: auto;
+  font-family: var(--app-font-family);
+}
+.queueHeader {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 13px 16px 11px;
+  border-bottom: 1px solid rgba(0, 0, 0, .08);
+  strong { font-size: 15px; font-weight: 600; }
+}
+.queueCount { font-size: 12px; color: #8c868c; }
+.queueHeaderRight { display: flex; align-items: center; gap: 12px; }
+.queueClearBtn {
+  padding: 3px 8px;
+  border: 1px solid rgba(0, 0, 0, .14);
+  background: transparent;
+  color: #5d575d;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, background-color .15s ease;
+  &:hover:not(:disabled) { color: var(--color-primary); border-color: var(--color-primary); background: rgba(229, 0, 125, .04); }
+  &:disabled { opacity: .4; cursor: default; }
+}
+.queueConfirm {
+  flex: none;
+  padding: 10px 14px;
+  background: rgba(229, 0, 125, .05);
+  border-bottom: 1px solid rgba(229, 0, 125, .14);
+  font-family: var(--app-font-family);
+}
+.queueConfirmText { display: block; font-size: 12px; line-height: 1.5; color: #5b525b; }
+.queueConfirmActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.queueConfirmCancel, .queueConfirmOk {
+  padding: 4px 12px;
+  border: 0;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.queueConfirmCancel { background: rgba(0, 0, 0, .06); color: #4a444a; &:hover { background: rgba(0, 0, 0, .12); } }
+.queueConfirmOk { background: var(--color-primary); color: #fff; &:hover { filter: brightness(.95); } &:disabled { opacity: .6; cursor: default; } }
+.queueBody { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 0; }
+.queueRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: #333034;
+  transition: background-color .15s ease;
+  &:hover { background: rgba(0, 0, 0, .045); }
+}
+.queueRowActive {
+  color: var(--color-primary);
+  background: rgba(229, 0, 125, .06);
+  &:hover { background: rgba(229, 0, 125, .1); }
+}
+.queueIndex { flex: none; width: 24px; text-align: center; font-size: 12px; color: #969096; font-variant-numeric: tabular-nums; }
+.queueRowActive .queueIndex { color: var(--color-primary); }
+.queueMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  strong { font-size: 13px; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  small { font-size: 11.5px; color: #8d878d; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
+.queueEmpty { padding: 40px 0; text-align: center; font-size: 13px; color: #999; }
 .zune-mode-pop-enter-active, .zune-mode-pop-leave-active { transition: opacity .15s ease, transform .15s ease; }
 .zune-mode-pop-enter-from, .zune-mode-pop-leave-to { opacity: 0; transform: translate(-50%, 4px); }
+.zune-queue-pop-enter-active, .zune-queue-pop-leave-active { transition: opacity .15s ease, transform .15s ease; }
+.zune-queue-pop-enter-from, .zune-queue-pop-leave-to { opacity: 0; transform: translateY(4px); }
 .detail .leftIcons { opacity: 0; pointer-events: none; }
 
 .center {
@@ -639,9 +1037,13 @@ onBeforeUnmount(() => {
 }
 .orbSmall { width: clamp(29px, 1.95vw, 47px); height: clamp(29px, 1.95vw, 47px); }
 .orbLarge { width: clamp(38px, 2.52vw, 60px); height: clamp(38px, 2.52vw, 60px); margin: 0 clamp(1px, .12vw, 3px); }
+.eqWrap { position: relative; display: inline-flex; align-items: center; }
 .miniEq {
   display: inline-flex; align-items: flex-end; justify-content: center; gap: clamp(1.5px, .14vw, 3.5px);
+  border: 0; background: transparent; cursor: pointer; -webkit-app-region: no-drag;
   width: clamp(21px, 1.5vw, 37px); height: clamp(19px, 1.35vw, 32px); padding: 0 clamp(1px,.12vw,3px); color: var(--zune-pink);
+  transition: transform .18s ease;
+  &:hover { transform: scale(1.12); }
   i { display: block; width: clamp(2px, .16vw, 4px); border-radius: .5px; background: currentColor; height: 34%; transform-origin: bottom; }
   i:nth-child(1) { height: 42%; }
   i:nth-child(2) { height: 76%; }
@@ -724,6 +1126,32 @@ onBeforeUnmount(() => {
   letter-spacing: .01em;
 }
 .detail .volume, .detail .right { color: #a19ea3; }
+.kineticTrigger {
+  position: absolute;
+  left: clamp(32px, 3.2vw, 72px);
+  top: 0;
+  z-index: 6;
+  width: clamp(36px, 2.6vw, 50px);
+  height: clamp(36px, 2.6vw, 50px);
+  border-radius: 50%;
+  border: 1.5px solid rgba(244, 246, 247, .88);
+  background: rgba(8, 15, 20, .32);
+  color: #f7f4f7;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .28);
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, opacity .2s ease;
+  &:hover { background: var(--color-primary-alpha-600); border-color: #fff; }
+}
+@media (max-width: 1100px) {
+  .kineticTrigger { left: 28px; }
+}
+@media (max-width: 760px) {
+  .kineticTrigger { left: 20px; }
+}
 .closeSlot { display: inline-flex; align-items: center; justify-content: center; flex: none; width: clamp(28px, 1.9vw, 46px); height: clamp(28px, 1.9vw, 46px); }
 .closeSlot .detailClose { width: 100%; height: 100%; }
 .detailClose { opacity: .82; }

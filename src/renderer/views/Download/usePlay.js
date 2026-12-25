@@ -1,9 +1,11 @@
 import { addTempPlayList } from '@renderer/store/player/action'
 import { playList } from '@renderer/core/player'
+import { setPlayContext } from '@renderer/components/zune/playContext'
 import { LIST_IDS } from '@common/constants'
 
 export default ({ selectedList, list, listAll, removeAllSelect }) => {
   const handlePlayMusic = (index) => {
+    setPlayContext('songlist')
     playList(LIST_IDS.DOWNLOAD, listAll.value.indexOf(list.value[index]))
   }
 

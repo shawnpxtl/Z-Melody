@@ -11,6 +11,7 @@ import useKeyBack from '@renderer/views/songList/Detail/useKeyBack'
 import { entityPage, resolveLookup, searchPage } from './catalogDetail'
 import { getLookup, mergeCredits, songHint } from './catalogIdentity'
 import { fillSingerPictures } from './singerPictures'
+import { setPlayContext } from '@renderer/components/zune/playContext'
 
 const t = (key, args) => window.i18n.t(key, args)
 
@@ -145,6 +146,7 @@ export default function useCatalog(props) {
     v.busy = true
     try {
       if (action === 'page') {
+        setPlayContext('album', item.name || '')
         await setTempList(key + '__' + v.page, [...v.data.list])
         if (current() && tempListMeta.id === key + '__' + v.page) playList(LIST_IDS.TEMP, index)
         return
@@ -159,6 +161,7 @@ export default function useCatalog(props) {
       if (!current()) return
       if (!first?.list.length) throw new Error('Empty catalog')
       if (action === 'play') {
+        setPlayContext('album', item.name || '')
         await setTempList(key, [...first.list])
         const playing = () => current() && tempListMeta.id === key
         if (!playing()) return

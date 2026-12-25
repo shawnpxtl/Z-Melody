@@ -10,6 +10,8 @@
     </div>
     <layout-icons />
     <zune-playlist-modals />
+    <zune-smart-dj />
+    <zune-kinetic-player />
     <!-- 保留 LX Music 的全局能力：点歌申请、更新日志、协议、同步与播放详情 -->
     <layout-song-request-overlay />
     <layout-change-log-modal />
@@ -34,12 +36,15 @@ import { isMiniPlayer } from './components/zune/miniPlayer'
 import ZuneHeader from './components/zune/ZuneHeader.vue'
 import ZunePlayBar from './components/zune/ZunePlayBar.vue'
 import ZunePlaylistModals from './components/zune/ZunePlaylistModals.vue'
+import ZuneSmartDj from './components/zune/ZuneSmartDj.vue'
+import ZuneKineticPlayer from './components/zune/ZuneKineticPlayer.vue'
 import { collectionTab } from './components/zune/collectionTabs'
 
 useApp()
 const route = useRoute()
 const router = useRouter()
-const LAST_VIEW_KEY = 'lx-zune-last-view'
+const LAST_VIEW_KEY = 'z-melody-last-view'
+const LEGACY_LAST_VIEW_KEY = 'lx-zune-last-view'
 const startupViewPaths = { quickplay: '/songList/list', collection: '/collection', market: '/songList/square', live: '/blive' }
 const resolveAllowedView = (fullPath) => {
   const p = fullPath.split('?')[0].split('#')[0]
@@ -52,7 +57,7 @@ const resolveAllowedView = (fullPath) => {
   return fullPath
 }
 const readLastView = () => {
-  try { return JSON.parse(localStorage.getItem(LAST_VIEW_KEY) ?? 'null') } catch (_) { return null }
+  try { return JSON.parse(localStorage.getItem(LAST_VIEW_KEY) ?? localStorage.getItem(LEGACY_LAST_VIEW_KEY) ?? 'null') } catch (_) { return null }
 }
 const getStartupTarget = () => {
   if (appSetting['common.startupView'] === 'last') {
@@ -151,5 +156,5 @@ body { user-select: none; margin: 0; overflow: hidden; }
 /* LX dialogs and toast cards follow the Zune palette while keeping upstream logic. */
 .zune-app .base-popup,
 .zune-app .popup,
-.zune-app .modal { font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif; }
+.zune-app .modal { font-family: var(--app-font-family); }
 </style>

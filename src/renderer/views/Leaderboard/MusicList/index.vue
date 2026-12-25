@@ -7,6 +7,7 @@
       :total="listDetailInfo.total"
       :list="listDetailInfo.list"
       :no-item="listDetailInfo.noItemLabel"
+      context-play
       @show-menu="hideListsMenu"
       @play-list="handlePlayList"
       @toggle-page="togglePage"

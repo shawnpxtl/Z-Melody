@@ -1,14 +1,14 @@
-<p align="center"><img width="200" src="./doc/images/icon.png" alt="lx-music-blive-z logo"></p>
+<p align="center"><img width="200" src="./doc/images/icon.png" alt="Z-Melody logo"></p>
 
-<h1 align="center">LX Music Blive Z 桌面版</h1>
+<h1 align="center">Z Melody</h1>
 
-<p align="center"><b>本播放器基于 lx-music-blive 修改，目的是高仿 ZUNE 的 UI，原有上游内容与功能完整保留。</b></p>
+<p align="center"><b>本播放器基于 lx-music-blive 修改，目的是高仿 ZUNE UI，原有上游内容与功能完整保留。</b></p>
 
 <p align="center">一个基于 Electron & Vue 开发的音乐软件，在 <a href="https://github.com/lyswhut/lx-music-desktop">LX Music 桌面版</a> 的基础上加入了 <b>多平台直播间弹幕点歌</b>、<b>专辑与歌手搜索</b>、<b>播放记录</b>、<b>MusicFree 插件框架</b>、<b>五平台账号登录</b> 等大量增强功能</p>
 
 <p align="center">
-  <a href="https://github.com/shawnpxtl/lx-music-blive-z/releases"><img src="https://img.shields.io/github/v/release/shawnpxtl/lx-music-blive-z?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC" alt="release"></a>
-  <a href="https://github.com/shawnpxtl/lx-music-blive-z/releases"><img src="https://img.shields.io/github/downloads/shawnpxtl/lx-music-blive-z/total?label=%E4%B8%8B%E8%BD%BD%E9%87%8F" alt="downloads"></a>
+  <a href="https://github.com/shawnpxtl/Z-Melody/releases"><img src="https://img.shields.io/github/v/release/shawnpxtl/Z-Melody?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC" alt="release"></a>
+  <a href="https://github.com/shawnpxtl/Z-Melody/releases"><img src="https://img.shields.io/github/downloads/shawnpxtl/Z-Melody/total?label=%E4%B8%8B%E8%BD%BD%E9%87%8F" alt="downloads"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="license"></a>
 </p>
 
@@ -16,11 +16,11 @@
 
 ## 说明
 
-本播放器基于 **lx-music-blive** 修改，目的是高仿 **ZUNE 的 UI**；原来的上游内容与功能均完整保留。
+本播放器基于 **lx-music-blive** 修改，目的是高仿 **ZUNE UI**；原来的上游内容与功能均完整保留。
 
 本项目是 [lx-music-desktop](https://github.com/lyswhut/lx-music-desktop) 的第三方增强版本，沿用原版的核心播放和歌单功能，并整合了 [ikun-music-desktop](https://github.com/Huibq/ikun-music-desktop) 的更高音质支持。
 
-当前版本：**LX Music Blive Z v0.2.6**，已同步上游 lx-music-desktop **v2.12.7** 的相关更新。[本次更新说明](./publish/RELEASE-v0.2.6.md) · [完整更新记录](./CHANGELOG.md)
+当前版本：**Z Melody v0.2.7**，已同步上游 lx-music-desktop **v2.12.7** 的相关更新。[本次更新说明](./publish/RELEASE-v0.2.7.md) · [完整更新记录](./CHANGELOG.md)
 
 移植到手机的新项目 [FS-Music](https://github.com/fssdyql/LX-Music-FlowSync-Mobile) 已发行。
 
@@ -36,19 +36,24 @@
 - Windows 7 及以上（目前仅构建并测试了 Windows x64 版）
 - Linux / macOS（继承自上游，未充分测试，暂不提供构建）
 
-数据存储目录为 `%APPDATA%/lx-music-blive-z`，与官方版（`%APPDATA%/lx-music-desktop`）**相互独立，可共存安装、互不影响**。
+数据存储目录为 `%APPDATA%/Z-Melody`，与官方版（`%APPDATA%/lx-music-desktop`）**相互独立，可共存安装、互不影响**。
 
 ## 📥 下载安装
 
-前往 [Releases 发布页](https://github.com/shawnpxtl/lx-music-blive-z/releases) 下载最新版。Windows 64 位用户可选择：
-- **安装版**：`LX-Music-Blive-Z-v0.2.6-x64-Setup.exe`，运行后按向导安装。
-- **单文件便携版**：`LX-Music-Blive-Z-v0.2.6-x64-portable.exe`，无需安装，双击直接运行。
+前往 [Releases 发布页](https://github.com/shawnpxtl/Z-Melody/releases) 下载最新版。Windows 64 位用户可选择：
+- **安装版**：`Z-Melody-v0.2.7-x64-Setup.exe`，运行后按向导安装。
+- **单文件便携版**：`Z-Melody-v0.2.7-x64-portable.exe`，无需安装，双击直接运行。
 
 `latest.yml` 供自动更新使用，无需手动打开。
 
 软件内置更新检查与自动更新（设置 → 软件更新），更新源即本仓库的 Releases。
 
 ## ✨ 相比原版的新增功能
+
+### 🎵 Zune 风格界面与动态歌词
+
+- 整体界面高仿 Zune 风格（QuickPlay、收藏、卖场、播放详情与封面墙），支持歌单内即时过滤与在线搜索联想。
+- 播放详情可进入黑底斜排动态歌词页，各元素波浪穿插循环，悬停左上角返回、右上角窗口控制、右下角 0.5–3X 调速。
 
 ### 高级均衡器与播放过渡
 
@@ -166,13 +171,12 @@
 - 使用透明主题时，可在「主题颜色 → 编辑主题」开启「播放页遮挡」，让主界面随播放页进出逐步隐藏或恢复。
 
 - **自定义左上角标志**：最多 4 个大写字母，留空时随框架显示 LX / MF
-- **"最小化到系统托盘"按钮**：可在窗口控制区显示独立的最小化到托盘按键
 
 
 
 ## 用户界面
 
-<p><img width="100%" src="./doc/images/app.png" alt="lx-music-blive-z desktop UI"></p>
+<p><img width="100%" src="./doc/images/app.png" alt="Z-Melody desktop UI"></p>
 
 ## 原版功能
 
@@ -194,11 +198,12 @@ npm run pack        # 在 Windows 上构建 x64 安装包
 
 ## 反馈与交流
 
-遇到问题欢迎提交 [Issues](https://github.com/shawnpxtl/lx-music-blive-z/issues)。
+遇到问题欢迎提交 [Issues](https://github.com/shawnpxtl/Z-Melody/issues)。
 
 ## 致谢
 
-- [lyswhut/lx-music-desktop](https://github.com/lyswhut/lx-music-desktop) —— 本项目的上游基础
+- [lyswhut/lx-music-desktop](https://github.com/lyswhut/lx-music-desktop) —— 本项目的基础
+- [fssdyql/LX-music-BLive-desktop](https://github.com/fssdyql/LX-music-BLive-desktop) —— 本项目的上游
 - [ikunshare/ikun-music-desktop](https://github.com/ikunshare/ikun-music-desktop)—— 高音质支持参考
 - [maotoumao/MusicFree](https://github.com/maotoumao/MusicFree) —— 插件协议来源
 
@@ -222,32 +227,36 @@ npm run pack        # 在 Windows 上构建 x64 安装包
 
 2.1 使用本项目的过程中可能会产生版权数据。对于这些版权数据，本项目不拥有它们的所有权。为了避免侵权，使用者务必在 **24 小时内** 清除使用本项目的过程中所产生的版权数据。
 
-### 三、音乐平台别名
+### 三、关于Zune的商标与权利归属声明
 
-3.1 本项目内的官方音乐平台别名为本项目内对官方音乐平台的一个称呼，不包含恶意。如果官方音乐平台觉得不妥，可联系本项目更改或移除。
+3.1 Zune® 和 Microsoft® 是 Microsoft Corporation 在美国及其他国家/地区的注册商标或商标。本项目为非官方的爱好者交流与内容展示平台，与 Microsoft Corporation 及其附属公司无任何隶属、赞助、授权或背书关系。
 
-### 四、资源使用
+### 四、音乐平台别名
 
-4.1 本项目内使用的部分包括但不限于字体、图片等资源来源于互联网。如果出现侵权可联系本项目移除。
+4.1 本项目内的官方音乐平台别名为本项目内对官方音乐平台的一个称呼，不包含恶意。如果官方音乐平台觉得不妥，可联系本项目更改或移除。
 
-### 五、免责声明
+### 五、资源使用
 
-5.1 由于使用本项目产生的包括由于本协议或由于使用或无法使用本项目而引起的任何性质的任何直接、间接、特殊、偶然或结果性损害（包括但不限于因商誉损失、停工、计算机故障或故障引起的损害赔偿，或任何及所有其他商业损害或损失）由使用者负责。
+5.1 本项目内使用的部分包括但不限于字体、图片等资源来源于互联网。如果出现侵权可联系本项目移除。
 
-### 六、使用限制
+### 六、免责声明
 
-6.1 本项目完全免费，且开源发布于 GitHub 面向全世界人用作对技术的学习交流。本项目不对项目内的技术可能存在违反当地法律法规的行为作保证。
+6.1 由于使用本项目产生的包括由于本协议或由于使用或无法使用本项目而引起的任何性质的任何直接、间接、特殊、偶然或结果性损害（包括但不限于因商誉损失、停工、计算机故障或故障引起的损害赔偿，或任何及所有其他商业损害或损失）由使用者负责。
 
-6.2 **禁止在违反当地法律法规的情况下使用本项目。** 对于使用者在明知或不知当地法律法规不允许的情况下使用本项目所造成的任何违法违规行为由使用者承担，本项目不承担由此造成的任何直接、间接、特殊、偶然或结果性责任。
+### 七、使用限制
 
-### 七、版权保护
+7.1 本项目完全免费，且开源发布于 GitHub 面向全世界人用作对技术的学习交流。本项目不对项目内的技术可能存在违反当地法律法规的行为作保证。
 
-7.1 音乐平台不易，请尊重版权，支持正版。
+7.2 **禁止在违反当地法律法规的情况下使用本项目。** 对于使用者在明知或不知当地法律法规不允许的情况下使用本项目所造成的任何违法违规行为由使用者承担，本项目不承担由此造成的任何直接、间接、特殊、偶然或结果性责任。
 
-### 八、非商业性质
+### 八、版权保护
 
-8.1 本项目仅用于对技术可行性的探索及研究，不接受任何商业（包括但不限于广告等）合作及捐赠。
+8.1 音乐平台不易，请尊重版权，支持正版。
 
-### 九、接受协议
+### 九、非商业性质
 
-9.1 若你使用了本项目，即代表你接受本协议。
+9.1 本项目仅用于对技术可行性的探索及研究，不接受任何商业（包括但不限于广告等）合作及捐赠。
+
+### 十、接受协议
+
+10.1 若你使用了本项目，即代表你接受本协议。

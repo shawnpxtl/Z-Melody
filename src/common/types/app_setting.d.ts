@@ -24,9 +24,14 @@ declare global {
       'common.startInFullscreen': boolean
 
       /**
-       * Zune 启动视图：quickplay / collection / market / live
+       * 启动位置恢复：last（记住上次位置，默认） / quickplay / collection / market / live
        */
       'common.startupView': 'last' | 'quickplay' | 'collection' | 'market' | 'live'
+
+      /**
+       * 默认「记住上次位置」一次性迁移标记
+       */
+      'common.startupViewLastMigrated': boolean
 
       /**
        * 默认粉色主题一次性迁移标记

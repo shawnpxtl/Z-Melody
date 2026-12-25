@@ -264,6 +264,9 @@ export default {
   box-sizing: border-box;
   padding-top: var(--zune-header-height);
   padding-bottom: var(--zune-player-height);
+  /* 下载页左右预留空白边距 */
+  padding-left: clamp(28px, 3.77vw, 72px);
+  padding-right: clamp(28px, 3.77vw, 72px);
   background: #fff;
 
   :global(.list-item) {

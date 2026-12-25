@@ -7,6 +7,7 @@ import { addHistoryWord } from '@renderer/store/search/action'
 // import { } from '@renderer/store/search/state'
 import { search as searchMusic, getListInfo, type ListInfo } from '@renderer/store/search/music'
 import { assertApiSupport } from '@renderer/store/utils'
+import { setPlayContext } from '@renderer/components/zune/playContext'
 
 export type SearchSource = LX.OnlineSource | 'all'
 
@@ -47,7 +48,10 @@ export default () => {
     await addListMusics(LIST_IDS.DEFAULT, [targetSong])
 
     let targetIndex = defaultListMusics.findIndex(s => s.id === targetSong.id)
-    if (targetIndex > -1) playList(LIST_IDS.DEFAULT, targetIndex)
+    if (targetIndex > -1) {
+      setPlayContext('search')
+      playList(LIST_IDS.DEFAULT, targetIndex)
+    }
   }
 
   return {

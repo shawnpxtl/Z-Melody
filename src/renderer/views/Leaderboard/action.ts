@@ -6,6 +6,7 @@ import { createUserList, setTempList } from '@renderer/store/list/action'
 import { playList } from '@renderer/core/player/action'
 import { LIST_IDS } from '@common/constants'
 import { toMD5 } from '@renderer/utils'
+import { setPlayContext } from '@renderer/components/zune/playContext'
 
 const getListId = (id: string) => `board__${id}`
 
@@ -36,6 +37,7 @@ export const addSongListDetail = async(id: string, name: string, source: LX.Onli
 }
 
 export const playSongListDetail = async(id: string, list?: LX.Music.MusicInfoOnline[], index: number = 0) => {
+  setPlayContext('chart')
   let isPlayingList = false
   // console.log(list)
   const listId = getListId(id)
