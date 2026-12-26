@@ -11,6 +11,9 @@
       >{{ tab.label }}</button>
     </div>
 
+    <!-- 左侧「歌单/下载/排行榜」与右侧筛选标签之间的浅灰细分隔线（右边无筛选内容的页面不显示） -->
+    <div v-if="isPlaylist || isDownload" :class="$style.filterDivider" aria-hidden="true" />
+
     <!-- 歌单广场：标签/最新最热/来源/打开歌单，与「音乐 视频 图片 播客」同一行同一样式 -->
     <template v-if="isPlaylist">
       <div :class="$style.playlistFilters">
@@ -269,12 +272,21 @@ const handleToggleSource = (id: LX.OnlineSource) => {
   color: var(--zh-sub-active, #000);
   font-weight: 700;
 }
+.filterDivider {
+  flex: none;
+  width: 1px;
+  height: 1em;
+  font-size: clamp(13px, .95vw, 17px);
+  margin-top: 2.7px;
+  margin-left: clamp(9px, .7vw, 14px);
+  background: #d8d3d8;
+}
 .playlistFilters {
   flex: none;
   display: flex;
   align-items: center;
   gap: clamp(10px, 1.05vw, 20px);
-  margin-left: clamp(14px, 1.4vw, 28px);
+  margin-left: clamp(9px, .7vw, 14px);
   line-height: 1;
   pointer-events: auto;
   -webkit-app-region: no-drag;
@@ -393,7 +405,7 @@ const handleToggleSource = (id: LX.OnlineSource) => {
   display: flex;
   align-items: center;
   gap: clamp(12px, 1.05vw, 26px);
-  margin-left: clamp(20px, 2vw, 46px);
+  margin-left: clamp(9px, .7vw, 14px);
   line-height: 1;
   pointer-events: auto;
   -webkit-app-region: no-drag;

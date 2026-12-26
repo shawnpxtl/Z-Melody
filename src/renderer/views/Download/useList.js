@@ -62,7 +62,7 @@ export default ({ listRef, list, listAll }) => {
   }
   const keyEvent = useKeyEvent({ handleSelectAllData, listRef })
 
-  const handleSelectData = clickIndex => {
+  const handleSelectData = (clickIndex, forceMod = false) => {
     if (keyEvent.isShiftDown) {
       if (selectedList.value.length) {
         removeAllSelect()
@@ -82,7 +82,7 @@ export default ({ listRef, list, listAll }) => {
         selectedList.value.push(list.value[clickIndex])
         lastSelectIndex = clickIndex
       }
-    } else if (keyEvent.isModDown) {
+    } else if (keyEvent.isModDown || forceMod) {
       lastSelectIndex = clickIndex
       let item = list.value[clickIndex]
       let index = selectedList.value.indexOf(item)
@@ -91,8 +91,12 @@ export default ({ listRef, list, listAll }) => {
       } else {
         selectedList.value.splice(index, 1)
       }
-    } else if (selectedList.value.length) {
-      removeAllSelect()
+    } else {
+      const targetItem = list.value[clickIndex]
+      if (targetItem) {
+        selectedList.value = [targetItem]
+        lastSelectIndex = clickIndex
+      }
     }
   }
 
@@ -103,5 +107,6 @@ export default ({ listRef, list, listAll }) => {
     listItemHeight,
     removeAllSelect,
     handleSelectData,
+    handleSelectAllData,
   }
 }

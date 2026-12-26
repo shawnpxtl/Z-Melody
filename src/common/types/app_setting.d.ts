@@ -14,6 +14,16 @@ declare global {
       'common.windowSizeId': number
 
       /**
+       * 上次关闭前保存的普通窗口内容宽度（最大化/全屏/Mini Player 时不更新，0 表示未记录）
+       */
+      'common.lastWindowWidth': number
+
+      /**
+       * 上次关闭前保存的普通窗口内容高度（最大化/全屏/Mini Player 时不更新，0 表示未记录）
+       */
+      'common.lastWindowHeight': number
+
+      /**
        * 窗口大小id
        */
       'common.fontSize': number

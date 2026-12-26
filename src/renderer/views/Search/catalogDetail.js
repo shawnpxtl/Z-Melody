@@ -10,6 +10,7 @@ import wySinger from '@renderer/utils/musicSdk/wy/singer'
 import { eapiRequest } from '@renderer/utils/musicSdk/wy/utils'
 import { catalogCards, get, searchCatalog } from './catalog'
 import { artistsOf, matchesId, mergeCredits, recoverHint, sameArtist, sameName, sameTrack, songHint } from './catalogIdentity'
+import { getCachedSingerPicture } from './singerPictures'
 
 const singers = { kg: kgSinger, wy: wySinger, tx: txSinger }
 const providers = ['kw', 'kg', 'tx', 'wy', 'mg']
@@ -173,7 +174,8 @@ export async function resolveLookup(type, hint, text, page, current) {
     const choices = hint.artists.map((credit, index) => ({
       ...directItem(type, hint, credit.id, credit.name),
       id: 'credit:' + index,
-      author: credit.id,
+      author: '',
+      img: getCachedSingerPicture(hint.source, credit.name, credit.id),
       credit: { ...hint, artists: [credit] },
     }))
     return pageResult(choices, 1, choices.length, choices.length, false)

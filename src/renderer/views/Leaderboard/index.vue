@@ -109,8 +109,8 @@ export default {
   box-sizing: border-box;
   padding-top: var(--zune-header-height);
   padding-bottom: var(--zune-player-height);
-  /* 右侧预留与左侧相同档位的留白 */
-  padding-right: clamp(28px, 3.77vw, 72px);
+  /* 右侧与顶栏搜索框右边框对齐 */
+  padding-right: var(--zune-page-right);
   background: #fff;
 }
 .header {
@@ -141,7 +141,7 @@ export default {
   position: relative;
   z-index: 25;
   background: #fff;
-  padding: clamp(6px, .6vw, 12px) 8px 0 clamp(28px, 3.77vw, 72px);
+  padding: clamp(6px, .6vw, 12px) 8px 0 calc(var(--zune-page-left) - 4px);
   box-sizing: border-box;
 }
 .listsHeader {
@@ -221,6 +221,7 @@ export default {
 .list {
   position: relative;
   overflow: hidden;
+  margin-right: -8px;
   height: 100%;
   flex: auto;
   min-width: 0;

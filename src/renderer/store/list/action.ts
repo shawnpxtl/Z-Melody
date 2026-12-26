@@ -11,6 +11,7 @@ import {
 } from '@renderer/store/list/listManage'
 import { toRaw } from '@common/utils/vueTools'
 import { LIST_IDS } from '@common/constants'
+import { showZuneToast } from '@renderer/utils/zuneToast'
 
 export const registerAction = (onListChanged: (listIds: string[]) => void) => {
   return registerListAction(appSetting, onListChanged)
@@ -35,12 +36,32 @@ export const setUpdateTime = (id: string, time: string) => {
   listUpdateTimes[id] = time
 }
 
-export const addListMusics = async(id: string, musicInfos: LX.Music.MusicInfo[], addMusicLocationType?: LX.AddMusicLocationType) => {
-  return addListMusicsAction({
+let suppressListToastCount = 0
+export const addListMusics = async(id: string, musicInfos: LX.Music.MusicInfo[], addMusicLocationType?: LX.AddMusicLocationType, silent = false) => {
+  const existingIds = new Set(getListMusicsFromCache(id).map(s => s.id))
+  const seenInput = new Set<string>()
+  const newSongs = musicInfos.filter(s => {
+    if (!s?.id) return false
+    if (existingIds.has(s.id) || seenInput.has(s.id)) return false
+    seenInput.add(s.id)
+    return true
+  })
+  await addListMusicsAction({
     id,
     musicInfos: toRaw(musicInfos),
     addMusicLocationType: addMusicLocationType ?? appSetting['list.addMusicLocationType'],
   })
+  // 收藏歌曲/加入收藏歌单后弹出与锁定到 Quickplay 同款的提示框（仅提示真正新增的歌曲）
+  if (suppressListToastCount > 0 || silent || !newSongs.length) return
+  const firstName = newSongs[0]?.name ?? '歌曲'
+  if (id === LIST_IDS.LOVE) {
+    showZuneToast(newSongs.length === 1 ? `已收藏到我的收藏：${firstName}` : `已收藏 ${newSongs.length} 首歌曲到我的收藏`)
+  } else {
+    const targetList = userLists.find(u => u.id === id)
+    if (targetList) {
+      showZuneToast(newSongs.length === 1 ? `已收藏到「${targetList.name}」：${firstName}` : `已收藏 ${newSongs.length} 首歌曲到「${targetList.name}」`)
+    }
+  }
 }
 
 export const moveListMusics = async(fromId: string, toId: string, musicInfos: LX.Music.MusicInfo[], addMusicLocationType?: LX.AddMusicLocationType) => {
@@ -72,7 +93,14 @@ export const createUserList = async({ name, id = `userlist_${Date.now()}`, list 
       },
     ],
   })
-  if (list) await addListMusics(id, list)
+  if (list) {
+    suppressListToastCount++
+    try {
+      await addListMusics(id, list)
+    } finally {
+      suppressListToastCount--
+    }
+  }
 }
 
 

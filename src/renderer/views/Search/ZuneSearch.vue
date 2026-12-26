@@ -124,7 +124,7 @@ export default {
   inset: 0;
   display: flex;
   flex-flow: column nowrap;
-  padding: var(--zune-header-height) var(--zune-page-pad-x) var(--zune-player-height);
+  padding: var(--zune-header-height) var(--zune-page-right) var(--zune-player-height) var(--zune-page-left);
   background: #fff;
   box-sizing: border-box;
 }

@@ -166,7 +166,7 @@ export default {
   flex-flow: column nowrap;
   height: 100%;
   box-sizing: border-box;
-  padding: var(--zune-header-height) var(--zune-page-pad-x) var(--zune-player-height);
+  padding: var(--zune-header-height) var(--zune-page-right) var(--zune-player-height) var(--zune-page-left);
   background: #fff;
 }
 
@@ -240,9 +240,10 @@ export default {
 
 .list {
   position: relative;
-  width: 100%;
+  width: auto;
   min-height: 0;
   flex: auto;
   height: 100%;
+  margin-right: -8px;
 }
 </style>

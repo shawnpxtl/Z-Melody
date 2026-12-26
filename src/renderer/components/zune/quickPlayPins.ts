@@ -25,11 +25,13 @@ export interface QuickPlayPin {
 }
 
 const STORAGE_KEY = 'lx-zune-quickplay-pins'
-export const PIN_MENU_LABEL = '锁定到QuickPlay'
+import { showZuneToast } from '@renderer/utils/zuneToast'
 
-const notify = (text: string) => {
-  try { window.dispatchEvent(new CustomEvent('zune-toast', { detail: text })) } catch (_) {}
-}
+export const PIN_MENU_LABEL = '锁定到Quickplay'
+
+const notify = (text: string) => { showZuneToast(text) }
+
+
 
 const plain = <T>(value: T): T => {
   try { return JSON.parse(JSON.stringify(value)) } catch (_) { return value }
@@ -111,6 +113,43 @@ export const pinTrackToQuickPlay = (music: LX.Music.MusicInfo | null | undefined
   })
   if (!pic) void fetchPicSafe(song).then(url => updatePinPic(key, url))
   return added
+}
+
+// 批量锁定多首歌曲到 Quickplay：合并去重一次写入，只弹一次提示框
+export const pinTracksToQuickPlay = (songs: Array<LX.Music.MusicInfo | null | undefined>): void => {
+  const seen = new Set<string>()
+  const items: QuickPlayPin[] = []
+  for (const m of songs) {
+    if (!m?.id) continue
+    const song = plain(m)
+    const key = `track:${song.source || ''}:${song.id}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    items.push({
+      key,
+      kind: 'track',
+      title: song.name || '未命名歌曲',
+      subtitle: song.singer || '歌曲',
+      pic: song.meta?.picUrl || (song as unknown as { pic?: string }).pic || '',
+      source: song.source,
+      id: String(song.id),
+      track: song,
+      createdAt: Date.now(),
+    })
+  }
+  if (!items.length) return
+  if (items.length === 1) {
+    pinTrackToQuickPlay(items[0].track)
+    return
+  }
+  const itemKeys = new Set(items.map(i => i.key))
+  const rest = quickPlayPins.value.filter(p => !itemKeys.has(p.key))
+  quickPlayPins.value = [...items.reverse(), ...rest].slice(0, 60)
+  savePins()
+  for (const p of items) {
+    if (!p.pic && p.track) void fetchPicSafe(p.track).then(url => updatePinPic(p.key, url))
+  }
+  notify(`已锁定 ${items.length} 首歌曲到Quickplay`)
 }
 
 const listDisplayName = (raw?: string) => {

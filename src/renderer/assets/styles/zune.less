@@ -16,8 +16,11 @@ html, html.windows, body, body.windows, #root, #container.zune-app {
   --zune-copy: #7e797e;
   --zune-night: #11090f;
   --zune-header-height: clamp(86px, 8.15vw, 156px);
-  --zune-player-height: clamp(108px, 8.45vw, 204px);
+  --zune-player-height: clamp(80px, 6.2vw, 124px);
   --zune-page-pad-x: clamp(48px, 4.73vw, 114px);
+  /* 全局内容对齐基准线：左线与返回圆钮/quickplay 左缘同线；右线与顶栏搜索框右边框同线 */
+  --zune-page-left: clamp(32px, 3.45vw, 68px);
+  --zune-page-right: clamp(28px, 3.77vw, 72px);
 }
 
 .zune-root,
@@ -62,3 +65,5 @@ html, html.windows, body, body.windows, #root, #container.zune-app {
 @media (prefers-reduced-motion: reduce) {
   .zune-app * { scroll-behavior: auto !important; }
 }
+
+body.zune-row-dragging { user-select: none !important; }

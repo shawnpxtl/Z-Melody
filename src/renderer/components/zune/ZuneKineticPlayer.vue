@@ -209,25 +209,13 @@ let resizeObs: ResizeObserver | null = null
 
 const setAnimRate = (r: number) => { animRate.value = r }
 
-const ENV_W0 = { song: 660, meta: 900, time: 160, lyric: 520 }
+// 全局统一字号：只随窗口宽度缩放，不再按歌曲名/艺术家/歌词长度二次缩小（长英文歌名与中文短歌名保持同样字号）
 const measureDims = async(W: number): Promise<KineticDims> => {
-  const k = W / 1434
   songFontSize.value = +(W * 0.1118).toFixed(2)
   metaFontSize.value = +(W * 0.0278).toFixed(2)
   timeFontSize.value = +(W * 0.0539).toFixed(2)
   lyricFontSize.value = +(W * 0.032).toFixed(2)
   await nextTick()
-  const capOne = async(el: HTMLElement | null, capW: number, setF: (v: number) => void, getF: () => number) => {
-    if (!el) return
-    for (let i = 0; i < 4 && el.offsetWidth > capW; i++) {
-      setF(+(getF() * (capW / Math.max(1, el.offsetWidth)) * 0.985).toFixed(2))
-      await nextTick()
-    }
-  }
-  await capOne(firstEl('song'), ENV_W0.song * k, v => { songFontSize.value = v }, () => songFontSize.value)
-  await capOne(firstEl('meta'), ENV_W0.meta * k, v => { metaFontSize.value = v }, () => metaFontSize.value)
-  await capOne(firstEl('time'), ENV_W0.time * k, v => { timeFontSize.value = v }, () => timeFontSize.value)
-  await capOne(firstEl('lyric'), ENV_W0.lyric * k, v => { lyricFontSize.value = v }, () => lyricFontSize.value)
   const sEl = firstEl('song')
   const mEl = firstEl('meta')
   const tEl = firstEl('time')

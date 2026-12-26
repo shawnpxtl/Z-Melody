@@ -4,6 +4,7 @@ import { clearPlayedList } from '@renderer/store/player/action'
 import { appSetting } from '@renderer/store/setting'
 import { dislikeInfo } from '@renderer/store/dislikeList'
 import { setPowerSaveBlocker as setPowerSaveBlockerRemote } from '@renderer/utils/ipc'
+import { isQueueSongExcluded } from '@renderer/components/zune/queueExclusions'
 
 // export const getPlayType = (highQuality: boolean, musicInfo: LX.Music.MusicInfo | LX.Download.ListItem): LX.Quality | null => {
 //   if ('progress' in musicInfo || musicInfo.source == 'local') return null
@@ -25,13 +26,16 @@ export const filterList = async({ playedList, listId, list, playerMusicInfo, isN
 }) => {
   // if (this.list.listName === null) return
   // console.log(isCheckFile)
+  // 已被用户在当前播放队列中剔除（未动原歌单）的歌曲，在自动连播/上下一曲中同样跳过
+  const queueFilteredList = list.filter(m => !isQueueSongExcluded(listId, m?.id))
+  const inputList = queueFilteredList.length || !list.length ? queueFilteredList : list
   let result
   let timer: NodeJS.Timeout | undefined
   try {
     result = await Promise.race([
       window.lx.worker.main.filterMusicList({
         listId,
-        list: list.map(m => toRaw(m)),
+        list: inputList.map(m => toRaw(m)),
         playedList: toRaw(playedList),
         // savePath: appSetting['download.savePath'],
         playerMusicInfo: toRaw(playerMusicInfo),
@@ -47,8 +51,8 @@ export const filterList = async({ playedList, listId, list, playerMusicInfo, isN
     console.error('[player] filterMusicList failed, fallback to unfiltered list:', err)
     const curId = playerMusicInfo?.id
     return {
-      filteredList: markRawList([...list]),
-      playerIndex: curId == null ? -1 : list.findIndex(m => m.id == curId),
+      filteredList: markRawList([...inputList]),
+      playerIndex: curId == null ? -1 : inputList.findIndex(m => m.id == curId),
     }
   } finally {
     if (timer) clearTimeout(timer)

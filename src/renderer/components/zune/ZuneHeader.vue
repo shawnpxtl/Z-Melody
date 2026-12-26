@@ -184,8 +184,9 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null
 const isQuickplay = computed(() => route.path === '/songList/list')
 const isCollectionPage = computed(() => route.path === '/collection')
 const isSearchPage = computed(() => route.path === '/search')
-const isCollectionScope = computed(() => isCollectionPage.value || isSearchPage.value)
-const isMarket = computed(() => route.path === '/songList/square' || route.path === '/download' || route.path === '/leaderboard' || route.path.startsWith('/songList/detail'))
+const isCollectionScope = computed(() => isCollectionPage.value)
+// 搜索结果页归属「卖场」：顶栏高亮卖场，副导航仍由 isSearchPage 分支展示源标签与搜索类型
+const isMarket = computed(() => isSearchPage.value || route.path === '/songList/square' || route.path === '/download' || route.path === '/leaderboard' || route.path.startsWith('/songList/detail'))
 // 在线音乐搜索移到卖场页（及搜索结果页保留以便继续检索）；收藏页搜索框改为当前打开歌单的本地过滤
 const isOnlineSearchScope = computed(() => isMarket.value || isSearchPage.value)
 const isLive = computed(() => route.path === '/blive')

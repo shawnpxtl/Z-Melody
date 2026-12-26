@@ -415,6 +415,8 @@ export default {
   box-sizing: border-box;
   padding-top: var(--zune-header-height);
   padding-bottom: var(--zune-player-height);
+  padding-left: var(--zune-page-left);
+  padding-right: var(--zune-page-right);
 }
 
 .header {
@@ -424,7 +426,7 @@ export default {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 15px;
+  padding: 8px 0;
   border-bottom: var(--color-list-header-border-bottom);
 }
 

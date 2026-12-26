@@ -207,8 +207,10 @@ import { setCurrentTime } from '@renderer/plugins/player'
 import useNextTogglePlay from '@renderer/utils/compositions/useNextTogglePlay'
 import useToggleDesktopLyric from '@renderer/utils/compositions/useToggleDesktopLyric'
 import { useI18n } from '@renderer/plugins/i18n'
-import { addListMusics, getListMusicsFromCache, clearListMusics } from '@renderer/store/list/action'
-import { listUpdateTimes, listChangeVersions } from '@renderer/store/list/state'
+import { clearListMusics } from '@renderer/store/list/action'
+import { listChangeVersions } from '@renderer/store/list/state'
+import { isCurrentLoved, toggleCurrentLove } from './loveState'
+import { applyQueueOverlay, excludeQueueSongs, clearQueueExclusions, queueSyncTick } from './queueExclusions'
 import { LIST_IDS } from '@common/constants'
 import { collectionTab, selectedPlaylistId } from './collectionTabs'
 import { loadQueueEntries, openSmartDj, playContext, smartDjOpen, setPlayContext } from './playContext'
@@ -348,21 +350,9 @@ const selectMode = (mode: PlayMode) => {
 }
 
 const isMyListActive = computed(() => route.path === '/collection' && collectionTab.value === 'songlist')
-const liked = ref(false)
-watch(() => [musicInfo.id, listUpdateTimes[LIST_IDS.LOVE]], () => {
-  liked.value = !!musicInfo.id && (getListMusicsFromCache(LIST_IDS.LOVE) || []).some(s => s.id === musicInfo.id)
-}, { immediate: true })
-const likeCurrent = async () => {
-  if (!hasTrack.value || liked.value) return
-  if (playMusicInfo.musicInfo) {
-    try {
-      await addListMusics(LIST_IDS.LOVE, [playMusicInfo.musicInfo as unknown as LX.Music.MusicInfo])
-    } catch (err) {
-      console.warn('[zune] add to love failed', err)
-    }
-  }
-  liked.value = true
-}
+// 与详情页左下爱心共享同一份收藏状态：未收藏显示灰色心形，已收藏显示粉色心形
+const liked = isCurrentLoved
+const likeCurrent = () => { void toggleCurrentLove() }
 
 const showDetail = () => {
   if (!hasTrack.value) return
@@ -391,7 +381,9 @@ const goQueue = () => {
 // Smart DJ 与当前播放列表（均衡条图标点击弹出）
 const eqWrapRef = ref<HTMLElement | null>(null)
 const queuePopupOpen = ref(false)
-const queueEntries = ref<Array<{ song: any, queueIndex: number }>>([])
+const rawQueueEntries = ref<Array<{ song: any, queueIndex: number }>>([])
+// 过滤会话级剔除项（保留 entry.queueIndex 原始索引，点击行仍准确定位原列表位置），与收藏页三页同步
+const queueEntries = computed(() => applyQueueOverlay(queueListId.value, rawQueueEntries.value.map(e => e.song)).map((song, i) => ({ song, queueIndex: i })))
 const queueSongs = computed(() => queueEntries.value.map(e => e.song))
 // 记住弹窗最近展示的列表，避免清空后 playerListId 置空导致弹窗回退跳去显示 default 列表
 const lastQueueListId = ref(playInfo.playerListId || playMusicInfo.listId || LIST_IDS.DEFAULT)
@@ -413,7 +405,7 @@ const refreshQueueSongs = async() => {
   const seq = ++queueSeq
   const list = await loadQueueEntries(queueListId.value)
   if (seq !== queueSeq) return
-  queueEntries.value = list
+  rawQueueEntries.value = list
   if (queuePopupOpen.value) {
     void nextTick(() => { scrollQueueToActive('auto') })
   }
@@ -429,15 +421,27 @@ const queueClearing = ref(false)
 const queueClearHint = computed(() => {
   const id = queueListId.value
   if (id === LIST_IDS.TEMP) return '将清空当前临时播放队列并停止播放，不会影响已保存的歌单。'
-  if (id === LIST_IDS.DEFAULT) return '将清空「试听列表」内的所有歌曲并停止播放。'
-  return '当前播放的是已保存的歌单，清空会同时删除该歌单内的歌曲并停止播放。'
+  if (id === LIST_IDS.DEFAULT) return '将清空「试听列表」内的所有歌曲并停止播放（会同步清空试听列表本身）。'
+  return '将从当前播放列表中移除全部歌曲并停止播放，不会删除该歌单本身保存的歌曲。'
 })
 const confirmClearQueue = async() => {
   if (queueClearing.value || !queueSongs.value.length) return
   const targetListId = queueListId.value
   queueClearing.value = true
   try {
-    await clearListMusics([targetListId])
+    const canSyncListClear = targetListId === LIST_IDS.DEFAULT || targetListId === LIST_IDS.TEMP
+    lastQueueListId.value = targetListId
+    if (canSyncListClear) {
+      // 试听列表 / 临时队列：允许同步清空列表本身
+      await clearListMusics([targetListId])
+      rawQueueEntries.value = []
+      clearQueueExclusions(targetListId)
+    } else {
+      // 已保存歌单：只清空当前播放队列（会话级剔除全部曲目），绝不删除歌单文件/数据库中的歌曲
+      const ids = rawQueueEntries.value.map(e => e.song?.id).filter(id => id != null)
+      if (ids.length) excludeQueueSongs(targetListId, ids)
+      queueSyncTick.value++
+    }
     clearTempPlayeList()
     window.lx.isPlayedStop = true
     stop()
@@ -445,10 +449,9 @@ const confirmClearQueue = async() => {
       setPlayMusicInfo(null, null)
     }, 0)
     setPlayContext('other')
-    queueEntries.value = []
     queueConfirmClear.value = false
     setTimeout(() => {
-      if (queueListId.value === targetListId) void refreshQueueSongs()
+      if (!canSyncListClear || queueListId.value === targetListId) void refreshQueueSongs()
     }, 150)
   } catch (err) {
     console.warn('[zune-playbar] clear queue failed', err)
@@ -487,6 +490,10 @@ watch(queueListId, (id) => {
   void refreshQueueSongs()
 }, { immediate: true })
 watch(() => listChangeVersions[queueListId.value] || 0, () => { void refreshQueueSongs() })
+watch(queueSyncTick, () => { void refreshQueueSongs() })
+watch(() => playMusicInfo.musicInfo, () => {
+  if (!rawQueueEntries.value.length) void refreshQueueSongs()
+})
 watch(() => musicInfo.id, () => {
   if (!queuePopupOpen.value) return
   void nextTick(() => { scrollQueueToActive('smooth') })
@@ -545,27 +552,26 @@ const syncVolumeCenter = () => {
   const br = btn.getBoundingClientRect()
   const centerBox = centerBoxRef.value
   const cb = centerBox ? centerBox.getBoundingClientRect() : null
-  // 首页：以播放/上下一曲组中心对齐中间封面信息块中心；
-  // 详情页：直接读取首页播放圆钮的实际中心 X/Y，让详情页播放/上下一曲与首页对应位置完全一致（prev/next 与 play 等宽对称，故三者同时对齐）
-  let targetY = 0
+  // 主/详情页底栏同高且都贴底边：以各自底栏几何中心 Y 为共同目标线，使两页所有底栏元素位置一个像素不差
+  const footEl = btn.closest('footer')
+  const footRect = footEl ? footEl.getBoundingClientRect() : null
+  let targetY = footRect && footRect.height > 0 ? (footRect.top + footRect.bottom) / 2 : (cb && cb.width > 0 && cb.height > 0 ? (cb.top + cb.bottom) / 2 : (br.top + br.bottom) / 2)
   let targetX = 0
   if (props.detail) {
     const mainFoot = [...document.querySelectorAll('footer')].find(f => !f.closest('.play-detail') && f.querySelector('button[aria-label="暂停"], button[aria-label="播放"]'))
     const mainBtn = mainFoot ? mainFoot.querySelector('button[aria-label="暂停"], button[aria-label="播放"]') : null
     if (mainBtn) {
       const mr = mainBtn.getBoundingClientRect()
-      targetY = (mr.top + mr.bottom) / 2
       targetX = (mr.left + mr.right) / 2
     }
   }
-  if (!targetY) targetY = cb && cb.width > 0 && cb.height > 0 ? (cb.top + cb.bottom) / 2 : (br.top + br.bottom) / 2
   let changed = false
   const vol = volAreaRef.value
   if (vol) {
     const vr = vol.getBoundingClientRect()
     const diff = (vr.left + vr.right) / 2 - (br.left + br.right) / 2
-    if (Math.abs(diff) > 0.3) {
-      volumeShift.value = +(volumeShift.value - diff).toFixed(2)
+    if (Math.abs(diff) > 0.005) {
+      volumeShift.value = +(volumeShift.value - diff).toFixed(3)
       changed = true
     }
   }
@@ -574,8 +580,8 @@ const syncVolumeCenter = () => {
     const lr = leftIcons.getBoundingClientRect()
     if (lr.width > 0 && lr.height > 0) {
       const yDiff = (lr.top + lr.bottom) / 2 - targetY
-      if (Math.abs(yDiff) > 0.3) {
-        leftIconsShift.value = +(leftIconsShift.value - yDiff).toFixed(2)
+      if (Math.abs(yDiff) > 0.005) {
+        leftIconsShift.value = +(leftIconsShift.value - yDiff).toFixed(3)
         changed = true
       }
     }
@@ -583,29 +589,28 @@ const syncVolumeCenter = () => {
   if (rightBoxRef.value) {
     const rb = rightBoxRef.value.getBoundingClientRect()
     if (rb.width > 0 && rb.height > 0) {
-      // 始终以播放圆钮中心对齐目标线（首页即中间封面中心，详情页即首页播放圆钮中心）
+      // 主页与详情页都让右侧整组（播放键行 + 音量行）中心对齐同一底栏中线；水平播放钮对齐共同 targetX，确保两页逐像素一致
       const pb = btn.getBoundingClientRect()
-      const ryDiff = (pb.top + pb.bottom) / 2 - targetY
-      if (Math.abs(ryDiff) > 0.3) {
-        rightBoxShift.value = +(rightBoxShift.value - ryDiff).toFixed(2)
+      const ryDiff = (rb.top + rb.bottom) / 2 - targetY
+      if (Math.abs(ryDiff) > 0.005) {
+        rightBoxShift.value = +(rightBoxShift.value - ryDiff).toFixed(3)
         changed = true
       }
       const wantX = targetX || pb.left + pb.width / 2
       const rxDiff = (pb.left + pb.right) / 2 - wantX
-      if (Math.abs(rxDiff) > 0.3) {
-        rightBoxShiftX.value = +(rightBoxShiftX.value - rxDiff).toFixed(2)
+      if (Math.abs(rxDiff) > 0.005) {
+        rightBoxShiftX.value = +(rightBoxShiftX.value - rxDiff).toFixed(3)
         changed = true
       }
     }
   }
-  // 详情页左下角动态歌词入口按钮：中心 Y 对齐播放钮中心，左边缘由 CSS 与专辑图 left 完全一致
+  // 详情页左下角动态歌词/音效圆钮：中心 Y 对齐底栏共同中线，左边缘由 CSS 与专辑图 left 完全一致
   if (props.detail && kineticBtnRef.value) {
     const kr = kineticBtnRef.value.getBoundingClientRect()
-    const pb2 = btn.getBoundingClientRect()
     if (kr.width > 0 && kr.height > 0) {
-      const kDiff = (kr.top + kr.bottom) / 2 - (pb2.top + pb2.bottom) / 2
-      if (Math.abs(kDiff) > 0.3) {
-        kineticBtnShift.value = +(kineticBtnShift.value - kDiff).toFixed(2)
+      const kDiff = (kr.top + kr.bottom) / 2 - targetY
+      if (Math.abs(kDiff) > 0.005) {
+        kineticBtnShift.value = +(kineticBtnShift.value - kDiff).toFixed(3)
         changed = true
       }
       if (Math.abs(kDiff) < 1.2) kineticBtnReady.value = true
@@ -666,7 +671,7 @@ onBeforeUnmount(() => {
   left: 0;
   right: 0;
   bottom: 0;
-  height: clamp(108px, 8.45vw, 204px);
+  height: var(--zune-player-height);
   z-index: 30;
   box-sizing: border-box;
   color: var(--zune-text);
@@ -687,13 +692,14 @@ onBeforeUnmount(() => {
   --zune-played: var(--color-primary);
   --zune-icon: #939095;
   --zune-ring: #aaa7aa;
-  background: #11090f;
+  /* QuickPlay 底栏背景透明，只保留控件元素（.detail 底栏渐变背景在下方单独覆盖不受影响） */
+  background: transparent;
 }
 .detail {
   position: absolute;
   left: 0; right: 0; bottom: 0;
   width: 100%;
-  height: clamp(116px, 9.25vw, 222px);
+  height: var(--zune-player-height);
   background:
     linear-gradient(180deg, rgba(3, 7, 10, 0) 0%, rgba(3, 7, 10, .48) 37%, rgba(3, 6, 9, .9) 100%);
   box-shadow: 0 -1px 0 rgba(255, 255, 255, .035) inset;
@@ -941,8 +947,9 @@ onBeforeUnmount(() => {
 .center {
   position: absolute;
   left: 50%;
-  bottom: clamp(30px, 2.5vw, 59px);
-  transform: translateX(-50%);
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
   width: clamp(330px, 22.1vw, 560px);
   max-width: calc(100vw - 420px);
   display: flex;
@@ -951,9 +958,8 @@ onBeforeUnmount(() => {
   pointer-events: auto;
 }
 .detail .center {
-  bottom: clamp(27px, 2.25vw, 54px);
-  width: clamp(360px, 22.6vw, 545px);
-  max-width: calc(100vw - 520px);
+  width: clamp(330px, 22.1vw, 560px);
+  max-width: calc(100vw - 420px);
 }
 .art {
   flex: none;
@@ -986,10 +992,11 @@ onBeforeUnmount(() => {
 }
 .titleText { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .heart {
-  flex: none; border: 0; padding: 0 0 0 8px; background: transparent; color: var(--zune-icon); cursor: pointer;
+  flex: none; border: 0; padding: 0 0 0 8px; background: transparent; color: #9c979d; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; transition: color .18s ease, transform .18s ease;
   svg { transition: fill .18s ease; }
-  &:hover { color: var(--zune-pink); transform: scale(1.08); }
+  &:hover { color: #7f7a80; transform: scale(1.08); }
+  &.heartOn:hover { color: var(--zune-pink); }
 }
 .heartOn { color: var(--zune-pink); svg { fill: currentColor; fill-opacity: .18; } }
 .seekHit {
@@ -1008,7 +1015,7 @@ onBeforeUnmount(() => {
 
 .right {
   position: absolute;
-  right: clamp(24px, 2.6vw, 62px);
+  right: var(--zune-page-right);
   bottom: clamp(9px, .78vw, 19px);
   pointer-events: auto;
   display: flex;
@@ -1161,7 +1168,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 1120px) {
   .leftIcons { gap: 8px; left: 18px; }
-  .right { right: 18px; }
+  .right { right: var(--zune-page-right); }
   .detail .center { max-width: calc(100vw - 430px); }
   .detail .leftIcons { display: none; }
 }

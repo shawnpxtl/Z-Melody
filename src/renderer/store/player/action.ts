@@ -14,6 +14,7 @@ import {
   tempPlayList,
 } from './state'
 import { getListMusicsFromCache } from '@renderer/store/list/action'
+import { applyQueueOverlay } from '@renderer/components/zune/queueExclusions'
 import { downloadList } from '@renderer/store/download/state'
 import { setProgress } from './playProgress'
 import { playNext } from '@renderer/core/player'
@@ -74,7 +75,8 @@ export const setPlayListId = (listId: string | null) => {
 }
 
 export const getList = (listId: string | null): Array<LX.Music.MusicInfo | LX.Download.ListItem> => {
-  return listId == LIST_IDS.DOWNLOAD ? downloadList : getListMusicsFromCache(listId)
+  const base = listId == LIST_IDS.DOWNLOAD ? downloadList : getListMusicsFromCache(listId)
+  return applyQueueOverlay(listId, base)
 }
 
 /**

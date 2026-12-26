@@ -75,7 +75,7 @@ export default function useCatalog(props) {
       else if (!v.data) v.data = await entityPage(v.item, v.kind, page)
       if (!current() || !v.data || isDetail.value) return
       v.data.list = v.data.list.map(item => {
-        if (v.kind === 'lookup' && item.rawId) item.author = [item.artist, item.rawId].filter(Boolean).join(' · ')
+        if (v.kind === 'lookup' && item.type === 'artist') item.author = item.author === item.name ? '' : (item.author || '')
         return shallowReactive(item)
       })
       if (v.type === 'artist') fillSingerPictures(v.data.list, () => view.value === v || history.includes(v))

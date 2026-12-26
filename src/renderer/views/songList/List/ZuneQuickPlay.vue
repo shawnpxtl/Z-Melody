@@ -45,31 +45,56 @@
       <!-- Zune's welcoming quick-start cluster, linked to the real collection. -->
       <section :class="[$style.shelf, $style.welcome]" aria-labelledby="zune-welcome-title">
         <h2 id="zune-welcome-title" :class="$style.welcomeTitle">欢迎</h2>
-        <p :class="$style.welcomeCopy">单击 Quickplay 中的任意内容立即开始体验，<br>或者使用免费试用的 Z Melody 音乐 Pass<br>在 Z Melody Marketplace 中开始建立自己的收藏。</p>
-        <button type="button" :class="$style.welcomeGo" aria-label="转至您的收藏" @click="goCollection">
-          <span :class="$style.welcomeGlyph" aria-hidden="true">
-            <svg viewBox="0 0 100 100" focusable="false">
-              <path d="M54 12 A39 39 0 1 1 18 31" fill="none" stroke="#d9d3d9" stroke-width="4.2" stroke-linecap="round" />
-              <path d="M26 20v20M16 30h20" fill="none" stroke="#e3dfe3" stroke-width="4.2" stroke-linecap="round" />
-              <rect x="34" y="45" width="33" height="5" rx=".8" fill="currentColor" style="color: var(--color-primary)" />
-              <rect x="38" y="56" width="25" height="5" rx=".8" fill="currentColor" style="color: var(--color-primary)" />
-              <rect x="42" y="67" width="17" height="5" rx=".8" fill="currentColor" style="color: var(--color-primary)" />
-            </svg>
-          </span>
-          <span :class="$style.welcomeLink">转至您的收藏</span>
-        </button>
+        <p :class="$style.welcomeCopy">单击Quickplay中的任意内容立即开始体验，<br>或者在Z Melody的卖场中开始建立自己的收藏。</p>
+        <div :class="$style.welcomeActions">
+          <button type="button" :class="$style.welcomeGo" aria-label="转至您的收藏" @click="goCollection">
+            <span :class="$style.welcomeGlyph" aria-hidden="true">
+              <svg viewBox="0 0 100 100" focusable="false">
+                <path d="M54 12 A39 39 0 1 1 18 31" fill="none" stroke="#d9d3d9" stroke-width="4.2" stroke-linecap="round" />
+                <path d="M26 20v20M16 30h20" fill="none" stroke="#e3dfe3" stroke-width="4.2" stroke-linecap="round" />
+                <rect x="34" y="45" width="33" height="5" rx=".8" fill="currentColor" style="color: var(--color-primary)" />
+                <rect x="38" y="56" width="25" height="5" rx=".8" fill="currentColor" style="color: var(--color-primary)" />
+                <rect x="42" y="67" width="17" height="5" rx=".8" fill="currentColor" style="color: var(--color-primary)" />
+              </svg>
+            </span>
+            <span :class="$style.welcomeLink">转至您的收藏</span>
+          </button>
+          <button type="button" :class="$style.welcomeGo" aria-label="转至卖场" data-control="welcome-go-market" @click="goMarket">
+            <span :class="$style.welcomeGlyph" aria-hidden="true">
+              <svg viewBox="0 0 100 100" focusable="false">
+                <path d="M54 12 A39 39 0 1 1 18 31" fill="none" stroke="#d9d3d9" stroke-width="4.2" stroke-linecap="round" />
+                <path d="M26 20v20M16 30h20" fill="none" stroke="#e3dfe3" stroke-width="4.2" stroke-linecap="round" />
+                <path d="M45.5 45v-5a6 6 0 0 1 12 0v5" fill="none" stroke="var(--color-primary)" stroke-width="4.5" stroke-linecap="round" />
+                <rect x="33.5" y="45" width="36" height="31" rx="2.5" fill="var(--color-primary)" />
+              </svg>
+            </span>
+            <span :class="$style.welcomeLink">转至卖场</span>
+          </button>
+          <button v-if="appSetting['blive.enable']" type="button" :class="$style.welcomeGo" aria-label="转至Live" data-control="welcome-go-live" @click="goLive">
+            <span :class="$style.welcomeGlyph" aria-hidden="true">
+              <svg viewBox="0 0 100 100" focusable="false">
+                <path d="M54 12 A39 39 0 1 1 18 31" fill="none" stroke="#d9d3d9" stroke-width="4.2" stroke-linecap="round" />
+                <path d="M26 20v20M16 30h20" fill="none" stroke="#e3dfe3" stroke-width="4.2" stroke-linecap="round" />
+                <path d="M34.65 43.86a22 22 0 0 0 0 28.28M68.35 43.86a22 22 0 0 1 0 28.28" fill="none" stroke="var(--color-primary)" stroke-width="4.5" stroke-linecap="round" />
+                <path d="M42.31 50.29a12 12 0 0 0 0 15.42M60.69 50.29a12 12 0 0 1 0 15.42" fill="none" stroke="var(--color-primary)" stroke-width="4.5" stroke-linecap="round" />
+                <circle cx="51.5" cy="58" r="5.5" fill="var(--color-primary)" />
+              </svg>
+            </span>
+            <span :class="$style.welcomeLink">转至Live</span>
+          </button>
+        </div>
       </section>
 
       <!-- Zune's "New" bento mosaic: current record + fresh playlists/library. -->
       <section :class="[$style.shelf, $style.recent]" aria-labelledby="zune-recent-title">
-        <h2 id="zune-recent-title" :class="$style.recentTitle">新增内容</h2>
+        <h2 id="zune-recent-title" :class="$style.recentTitle">收藏内容</h2>
         <div :class="$style.bento" :aria-busy="loading">
           <button
             v-for="(item, index) in recentItems"
             :key="item.key"
             type="button"
             :class="[$style.tile, index === 0 ? $style.tileHero : index === 1 ? $style.tileTall : $style.tileSmall, { [$style.tileSkeleton]: item.skeleton }]"
-            :aria-label="item.title || '新增内容'"
+            :aria-label="item.title || '收藏内容'"
             :title="item.title || ''"
             @click="openItem(item)"
             @contextmenu="handleTileContextMenu($event, item)"
@@ -83,7 +108,6 @@
             <span v-if="item.title" :class="$style.tileCaption"><span>{{ item.title }}</span><small>{{ item.subtitle }}</small></span>
           </button>
         </div>
-        <div v-if="listError" :class="$style.recentHint">音乐馆暂未连接，正在展示本机收藏的专辑。</div>
       </section>
 
       <!-- Zune QuickPlay panoramic right wing: 历史记录 big sleeves -->
@@ -130,12 +154,13 @@
 <script setup lang="ts">
 /* eslint-disable */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from '@common/utils/vueTools'
-import { useRoute, useRouter } from '@common/utils/vueRouter'
-import { listInfo } from '@renderer/store/songList/state'
-import { getAndSetList } from '@renderer/store/songList/action'
+import { useRouter } from '@common/utils/vueRouter'
 import { downloadList } from '@renderer/store/download/state'
 import { getDownloadList } from '@renderer/store/download/action'
-import { getListMusicsFromCache, setTempList } from '@renderer/store/list/action'
+import { getListMusics, getListMusicsFromCache, setTempList } from '@renderer/store/list/action'
+import { userLists, loveList, listUpdateTimes, listChangeVersions } from '@renderer/store/list/state'
+import { appSetting } from '@renderer/store/setting'
+import { customListCovers, sourceListCovers, DEFAULT_LIST_COVER, collectionTab, selectedPlaylistId } from '@renderer/components/zune/collectionTabs'
 import { isPlay, musicInfo, playMusicInfo, playedList } from '@renderer/store/player/state'
 import { playList, togglePlay } from '@renderer/core/player'
 import { setPlayContext } from '@renderer/components/zune/playContext'
@@ -150,17 +175,17 @@ interface RecentItem {
   title: string
   subtitle: string
   pic: string | null
-  kind: 'online' | 'track' | 'placeholder'
+  kind: 'online' | 'list' | 'album' | 'track' | 'placeholder'
   id?: string
+  listId?: string
   source?: LX.OnlineSource
   track?: LX.Music.MusicInfo
+  tracks?: LX.Music.MusicInfo[]
   skeleton?: boolean
 }
 
-const route = useRoute()
 const router = useRouter()
 const loading = ref(false)
-const listError = ref(false)
 const notice = ref('')
 const brokenImages = reactive(new Set<string>())
 let noticeTimer: ReturnType<typeof setTimeout> | null = null
@@ -184,45 +209,160 @@ const localSongs = computed<LX.Music.MusicInfo[]>(() => {
   })
 })
 
-const recentItems = computed<RecentItem[]>(() => {
-  const items: RecentItem[] = []
-  const seenPictures = new Set<string>()
-  const push = (item: RecentItem) => {
-    if (item.pic) {
-      if (seenPictures.has(item.pic)) return
-      seenPictures.add(item.pic)
+// 「新增内容」只展示用户最近收藏的歌单、专辑和歌曲，不再拉取卖场推荐内容（除非已被用户收藏）。
+// 最近收藏的歌单取 userLists 倒序（新建/收藏默认追加到末尾，倒序即最新优先）；
+// 最近收藏的歌曲优先取「我的收藏」(love)（按 list.addMusicLocationType 决定头部/尾部为最新），
+// 若「我的收藏」为空或不足，则按最近收藏的歌单顺序从其曲目中补充，保证以在线歌单收藏为主的账号也有真实数据。
+const favListSongs = ref<Record<string, LX.Music.MusicInfo[]>>({})
+let favLoadSeq = 0
+const songsOfList = (id: string): LX.Music.MusicInfo[] => {
+  void listChangeVersions[id]
+  void listUpdateTimes[id]
+  return favListSongs.value[id] || ((getListMusicsFromCache(id) || []) as LX.Music.MusicInfo[])
+}
+const loadFavSongs = async() => {
+  const seq = ++favLoadSeq
+  loading.value = true
+  const ids = [loveList.id, ...userLists.map(u => u.id)]
+  const next: Record<string, LX.Music.MusicInfo[]> = {}
+  await Promise.all(ids.map(async(id) => {
+    const cached = (getListMusicsFromCache(id) || []) as LX.Music.MusicInfo[]
+    if (cached.length) next[id] = cached
+    try {
+      const fresh = await getListMusics(id)
+      if (Array.isArray(fresh)) next[id] = fresh as LX.Music.MusicInfo[]
+    } catch (_) {
+      if (!next[id]) next[id] = cached
     }
-    if (!items.some(existing => existing.key === item.key)) items.push(item)
+  }))
+  if (seq !== favLoadSeq) return
+  favListSongs.value = next
+  loading.value = false
+}
+watch(() => userLists.map(u => u.id).join(','), () => { void loadFavSongs() })
+watch(() => [loveList.id, ...userLists.map(u => u.id)].map(id => (listChangeVersions[id] || 0) + ':' + (listUpdateTimes[id] || 0)).join('|'), () => { void loadFavSongs() })
+void loadFavSongs()
+
+const favPlaylistItems = computed<RecentItem[]>(() => {
+  void customListCovers.value
+  void sourceListCovers.value
+  return userLists.slice().reverse().map(u => {
+    const songs = songsOfList(u.id)
+    const rawSourceId = u.sourceListId ? String(u.sourceListId) : ''
+    const rawId = u.source && rawSourceId.startsWith(u.source + '__') ? rawSourceId.slice(u.source.length + 2) : rawSourceId
+    const isOnline = !!(u.source && rawId)
+    const pic = customListCovers.value[u.id] || sourceListCovers.value[u.id] || songs.find(s => s.meta?.picUrl)?.meta?.picUrl || DEFAULT_LIST_COVER
+    return {
+      key: 'playlist:' + u.id,
+      title: u.name,
+      subtitle: (songs.length ? songs.length + ' 首 · ' : '') + (isOnline ? '收藏歌单' : '我的歌单'),
+      pic,
+      kind: isOnline ? 'online' as const : 'list' as const,
+      id: isOnline ? rawId : u.id,
+      listId: u.id,
+      source: u.source,
+    }
+  })
+})
+
+const favSongPool = computed<LX.Music.MusicInfo[]>(() => {
+  const out: LX.Music.MusicInfo[] = []
+  const seen = new Set<string>()
+  const push = (s: LX.Music.MusicInfo) => {
+    if (!s?.id) return
+    const k = String(s.id)
+    if (seen.has(k)) return
+    seen.add(k)
+    out.push(s)
+  }
+  const loveSongs = songsOfList(loveList.id)
+  const orderedLove = appSetting['list.addMusicLocationType'] === 'bottom' ? loveSongs.slice().reverse() : loveSongs
+  orderedLove.forEach(push)
+  for (const u of userLists.slice().reverse()) songsOfList(u.id).forEach(push)
+  return out
+})
+
+const favSongItems = computed<RecentItem[]>(() => favSongPool.value.map(song => ({
+  key: 'track:' + song.id,
+  title: song.name || '未命名歌曲',
+  subtitle: song.singer || '最近收藏',
+  pic: song.meta?.picUrl || null,
+  kind: 'track' as const,
+  track: song,
+})))
+
+const favAlbumItems = computed<RecentItem[]>(() => {
+  const map = new Map<string, { title: string, artist: string, pic: string | null, tracks: LX.Music.MusicInfo[] }>()
+  for (const song of favSongPool.value) {
+    const album = (song.meta?.albumName || '').trim()
+    if (!album) continue
+    let g = map.get(album)
+    if (!g) {
+      g = { title: album, artist: song.singer || '未知艺术家', pic: song.meta?.picUrl || null, tracks: [] }
+      map.set(album, g)
+    }
+    if (!g.pic && song.meta?.picUrl) g.pic = song.meta.picUrl
+    g.tracks.push(song)
+  }
+  return [...map.entries()].map(([album, g]) => ({
+    key: 'album:' + album,
+    title: g.title,
+    subtitle: g.artist + ' · 专辑',
+    pic: g.pic,
+    kind: 'album' as const,
+    tracks: g.tracks,
+  }))
+})
+
+const recentItems = computed<RecentItem[]>(() => {
+  const selectWithSongs = (songItems: RecentItem[]) => {
+    const pools = [favPlaylistItems.value, favAlbumItems.value, songItems]
+    const out: RecentItem[] = []
+    const seenKeys = new Set<string>()
+    const seenPictures = new Set<string>()
+    const idx = [0, 0, 0]
+    let guard = 0
+    // 歌单、专辑、歌曲三类轮流穿插排布；同类内部按最近收藏顺序（歌单内歌曲已后移）
+    while (out.length < 6 && guard < 200) {
+      let progressed = false
+      for (let p = 0; p < pools.length && out.length < 6; p++) {
+        const pool = pools[p]
+        while (idx[p] < pool.length) {
+          const cand = pool[idx[p]++]
+          if (seenKeys.has(cand.key)) continue
+          if (cand.pic && seenPictures.has(cand.pic)) continue
+          seenKeys.add(cand.key)
+          if (cand.pic) seenPictures.add(cand.pic)
+          out.push(cand)
+          progressed = true
+          break
+        }
+      }
+      guard++
+      if (!progressed && idx.every((i, p) => i >= pools[p].length)) break
+    }
+    return out
   }
 
-  // The currently playing album is the hero of Zune's "New" cluster.
-  if (musicInfo.pic) {
-    push({ key: 'current', title: musicInfo.album || musicInfo.name || '正在播放', subtitle: musicInfo.singer || '正在播放', pic: musicInfo.pic, kind: 'track', track: (playMusicInfo.musicInfo as unknown as LX.Music.MusicInfo | null) ?? undefined })
+  // 第一遍先确定哪些歌单会出现在「收藏内容」里
+  const firstPass = selectWithSongs(favSongItems.value)
+  const featuredListIds = new Set(firstPass.filter(i => (i.kind === 'online' || i.kind === 'list') && i.listId).map(i => i.listId as string))
+
+  // 已入镜歌单内包含的歌曲往后显示：不属于这些歌单的歌曲优先，歌单内歌曲作为后续补充
+  let orderedSongItems = favSongItems.value
+  if (featuredListIds.size) {
+    const inPlaylistSongIds = new Set<string>()
+    for (const listId of featuredListIds) {
+      for (const s of songsOfList(listId)) if (s?.id) inPlaylistSongIds.add(String(s.id))
+    }
+    const outside = orderedSongItems.filter(i => !i.track?.id || !inPlaylistSongIds.has(String(i.track.id)))
+    const inside = orderedSongItems.filter(i => i.track?.id && inPlaylistSongIds.has(String(i.track.id)))
+    orderedSongItems = [...outside, ...inside]
   }
 
-  // Fresh recommendations from the real LX playlist plaza.
-  for (const playlist of (listInfo.list || [])) {
-    if (!playlist?.img) continue
-    push({ key: `online:${playlist.source}:${playlist.id}`, title: playlist.name, subtitle: playlist.author || '歌单', pic: playlist.img, kind: 'online', id: String(playlist.id), source: playlist.source || (listInfo.source as LX.OnlineSource) })
-  }
-
-  // Filled with the listener's own records so the bento remains personal even
-  // when offline or on first launch.
-  for (const song of localSongs.value) {
-    if (!song.meta?.picUrl) continue
-    push({ key: `track:${song.id}`, title: song.meta.albumName || song.name, subtitle: song.singer || '我的收藏', pic: song.meta.picUrl, kind: 'track', track: song })
-  }
-
-  // Finish with typographic sleeves for downloaded records whose sources did
-  // not provide cover art. No fictitious albums are invented.
-  for (const song of localSongs.value) {
-    if (song.meta?.picUrl) continue
-    push({ key: `typographic:${song.id}`, title: song.meta?.albumName || song.name, subtitle: song.singer || '我的收藏', pic: null, kind: 'track', track: song })
-  }
-
-  const actual = items.slice(0, 6)
+  const actual = selectWithSongs(orderedSongItems)
   while (actual.length < 6) {
-    actual.push({ key: `placeholder:${actual.length}`, title: '', subtitle: '', pic: null, kind: 'placeholder', skeleton: true })
+    actual.push({ key: 'placeholder:' + actual.length, title: '', subtitle: '', pic: null, kind: 'placeholder', skeleton: loading.value })
   }
   return actual
 })
@@ -364,11 +504,24 @@ onBeforeUnmount(() => {
 })
 
 const goCollection = () => { void router.push('/collection') }
+const goMarket = () => { void router.push('/songList/square') }
+const goLive = () => { if (appSetting['blive.enable']) void router.push('/blive') }
 
 const openItem = async(item: RecentItem) => {
   if (item.skeleton) return
   if (item.kind === 'online' && item.id) {
-    void router.push({ path: '/songList/detail', query: { source: item.source, id: item.id, picUrl: item.pic || '', fromName: 'SongList' } })
+    const picUrl = item.pic && item.pic.startsWith('http') ? item.pic : ''
+    void router.push({ path: '/songList/detail', query: { source: item.source, id: item.id, picUrl, fromName: 'SongList' } })
+    return
+  }
+  if (item.kind === 'list' && item.listId) {
+    selectedPlaylistId.value = item.listId
+    collectionTab.value = 'songlist'
+    void router.push('/collection')
+    return
+  }
+  if (item.kind === 'album' && item.tracks?.length) {
+    void playAlbumTracks(item.tracks, item.title)
     return
   }
   if (item.key === 'current' && musicInfo.id) {
@@ -392,6 +545,19 @@ const playTrack = async(track: LX.Music.MusicInfo) => {
   }
 }
 
+const playAlbumTracks = async(tracks: LX.Music.MusicInfo[], title: string) => {
+  if (!tracks.length) return
+  if (!assertApiSupport(tracks[0].source)) { flash('当前音源暂不可播放，请切换音源或选择已下载歌曲'); return }
+  try {
+    setPlayContext('album', title || '专辑')
+    await setTempList('qp_album_' + Date.now(), tracks as unknown as LX.Music.MusicInfoOnline[])
+    playList(LIST_IDS.TEMP, 0)
+  } catch (err) {
+    console.warn('[zune-quickplay] album play failed', err)
+    flash('暂时无法播放这张专辑，请稍后再试')
+  }
+}
+
 const markBroken = (pic: string | null) => { if (pic) brokenImages.add(pic) }
 
 // 右键菜单：歌曲磁贴走原版 MusicList 菜单，歌单磁贴提供打开/收藏
@@ -403,11 +569,13 @@ const qpListMenuLoc = reactive({ x: 0, y: 0 })
 const qpListMenus = computed(() => {
   void quickPlayPins.value
   const t = qpMenuTarget.value
+  if (t && t.kind === 'album') return [{ name: '播放专辑', action: 'playAlbum' }]
+  if (t && t.kind === 'list') return [{ name: '打开歌单', action: 'openLocalList' }]
   const key = t && t.id && t.source ? `playlist:online:${t.source}:${t.id}` : ''
   const pinned = key ? isPinnedKey(key) : false
   return [
     { name: '打开歌单详情', action: 'open' },
-    pinned ? { name: '从 QuickPlay 取消锁定', action: 'unpinPin' } : { name: '锁定到QuickPlay', action: 'pin' },
+    pinned ? { name: '从 Quickplay 取消锁定', action: 'unpinPin' } : { name: '锁定到Quickplay', action: 'pin' },
     { name: '收藏到「我的列表」', action: 'collect' },
   ]
 })
@@ -416,7 +584,7 @@ const pinKindLabel = (kind: QuickPlayPinKind) => kind === 'track' ? '歌曲' : k
 const pinMenuShow = ref(false)
 const pinMenuLoc = reactive({ x: 0, y: 0 })
 const pinMenuTarget = ref<QuickPlayPin | null>(null)
-const pinMenuItems = [{ name: '立即播放', action: 'play' }, { name: '从 QuickPlay 取消锁定', action: 'unpin' }]
+const pinMenuItems = [{ name: '立即播放', action: 'play' }, { name: '从 Quickplay 取消锁定', action: 'unpin' }]
 const openPinItem = (pin: QuickPlayPin) => { void openQuickPlayPin(pin) }
 const handlePinContextMenu = (event: MouseEvent, pin: QuickPlayPin) => {
   event.preventDefault()
@@ -443,7 +611,7 @@ const handleTileContextMenu = (event: MouseEvent, item: RecentItem) => {
     if (idx >= 0) qpSongMenuRef.value?.openMenu(event, idx)
     return
   }
-  if (item.kind === 'online') {
+  if (item.kind === 'online' || item.kind === 'list' || item.kind === 'album') {
     qpMenuTarget.value = item
     qpListMenuLoc.x = event.pageX
     qpListMenuLoc.y = event.pageY
@@ -453,11 +621,22 @@ const handleTileContextMenu = (event: MouseEvent, item: RecentItem) => {
 const handleQpListMenu = (action: { action?: string }) => {
   qpListMenuShow.value = false
   const target = qpMenuTarget.value
-  if (!action || !target || !target.id || !target.source) return
+  if (!action || !target) return
+  if (action.action === 'playAlbum') {
+    if (target.tracks?.length) void playAlbumTracks(target.tracks, target.title)
+    return
+  }
+  if (action.action === 'openLocalList') {
+    selectedPlaylistId.value = target.listId || target.id || 'default'
+    collectionTab.value = 'songlist'
+    void router.push('/collection')
+    return
+  }
+  if (!target.id || !target.source) return
   if (action.action === 'open') {
     void router.push({ path: '/songList/detail', query: { source: target.source, id: target.id, picUrl: target.pic || '', fromName: 'SongList' } })
   } else if (action.action === 'collect') {
-    void addSongListDetail(target.id, target.source, target.title).then(() => flash('已收藏歌单到「我的列表」')).catch(() => flash('收藏失败，请稍后再试'))
+    void addSongListDetail(target.id, target.source, target.title).catch(() => flash('收藏失败，请稍后再试'))
   } else if (action.action === 'pin') {
     pinOnlineListToQuickPlay({ id: target.id, source: target.source, name: target.title, img: target.pic || '' })
   } else if (action.action === 'unpinPin') {
@@ -480,29 +659,8 @@ const fallbackStyle = (seed: string) => {
   return { background: `radial-gradient(circle at 72% 22%, ${p[2]}88 0%, transparent 33%), linear-gradient(140deg, ${p[0]} 0%, ${p[1]} 56%, ${p[2]} 120%)` }
 }
 
-const loadRecommendations = async() => {
-  const seq = ++requestSeq
-  loading.value = true
-  listError.value = false
-  try {
-    const src = (route.query.source as LX.OnlineSource) || 'kw'
-    const tagId = (route.query.tagId as string) || ''
-    const sortId = (route.query.sortId as string) || ''
-    const page = Math.max(1, Number(route.query.page) || 1)
-    await getAndSetList(src, tagId, sortId, page)
-  } catch (err) {
-    console.warn('[zune-quickplay] playlist rail unavailable', err)
-    if (seq === requestSeq) listError.value = true
-  } finally {
-    if (seq === requestSeq) loading.value = false
-  }
-}
-
-watch(() => [route.query.source, route.query.tagId, route.query.sortId, route.query.page], () => {
-  if (route.path === '/songList/list') void loadRecommendations()
-})
 onMounted(() => {
-  void loadRecommendations()
+  void loadFavSongs()
   void getDownloadList().catch(() => {})
 })
 onBeforeUnmount(() => { if (noticeTimer) clearTimeout(noticeTimer); requestSeq++ })
@@ -659,8 +817,12 @@ onBeforeUnmount(() => { if (noticeTimer) clearTimeout(noticeTimer); requestSeq++
   white-space: nowrap;
   text-shadow: 0 1px 1px rgba(0, 0, 0, .22);
 }
+.welcomeActions {
+  display: flex; flex-direction: row; align-items: flex-start; flex-wrap: nowrap;
+  gap: clamp(10px, 1vw, 22px); margin: clamp(15px, 1.15vw, 27px) 0 0 calc(var(--unit) * .2);
+}
 .welcomeGo {
-  display: flex; flex-direction: column; align-items: center; width: calc(var(--unit) * 1.01); margin: clamp(15px, 1.15vw, 27px) 0 0 calc(var(--unit) * .2);
+  display: flex; flex-direction: column; align-items: center; flex: none; width: calc(var(--unit) * 1.01); margin: 0;
   border: 0; padding: 0; background: transparent; cursor: pointer; color: #f4eff3; -webkit-app-region: no-drag;
   .welcomeGlyph { display: block; width: calc(var(--unit) * .66); height: calc(var(--unit) * .66); transition: transform .45s cubic-bezier(.2,.8,.2,1), filter .3s ease; svg { display: block; width: 100%; height: 100%; overflow: visible; } }
   .welcomeLink { margin-top: clamp(5px, .36vw, 9px); font-size: clamp(14px, .99vw, 24px); font-weight: 400; letter-spacing: .025em; line-height: 1.2; white-space: nowrap; transition: color .2s ease; }
@@ -713,11 +875,11 @@ onBeforeUnmount(() => { if (noticeTimer) clearTimeout(noticeTimer); requestSeq++
 .lanePannable { will-change: transform; cursor: grab; }
 .history { width: calc(var(--unit) * 5.1); margin-left: calc(var(--unit) * .72); }
 .historyGrid {
-  margin-top: calc(var(--unit) * .02);
+  margin-top: calc(var(--unit) * -.08);
   display: grid;
   grid-template-columns: repeat(5, var(--unit));
   grid-template-rows: repeat(2, var(--unit));
-  gap: clamp(4px, .35vw, 8px);
+  gap: clamp(2px, .17vw, 4px);
   width: max-content;
 }
 .historyTile {

@@ -203,7 +203,7 @@ export default {
   flex: 0 0 clamp(140px, 13.5vw, 208px);
   overflow-y: auto;
   background: transparent;
-  padding: clamp(6px, .6vw, 12px) 8px 12px clamp(20px, 2.4vw, 58px);
+  padding: clamp(6px, .6vw, 12px) 8px 12px calc(var(--zune-page-left) - 4px);
   box-sizing: border-box;
 }
 .tocH2 {
@@ -245,7 +245,7 @@ export default {
 // }
 
 .setting {
-  padding: 0 clamp(22px, 2vw, 44px) 20px clamp(14px, 1.4vw, 30px);
+  padding: 0 calc(var(--zune-page-right) - 8px) 20px clamp(14px, 1.4vw, 30px);
   font-size: 14px;
   box-sizing: border-box;
   overflow-y: auto;

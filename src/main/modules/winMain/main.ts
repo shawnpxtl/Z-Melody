@@ -12,11 +12,29 @@ let browserWindow: Electron.BrowserWindow | null = null
 let isMiniPlayerMode = false
 let savedNormalBounds: Electron.Rectangle | null = null
 let savedMaximized = false
+let saveSizeTimer: ReturnType<typeof setTimeout> | null = null
+
+// 记忆普通（非最大化/非全屏/非 Mini Player）窗口的内容尺寸，落盘到配置并同步渲染层
+const persistNormalWindowSize = () => {
+  if (!browserWindow || isMiniPlayerMode) return
+  if (browserWindow.isMaximized() || browserWindow.isFullScreen()) return
+  const b = browserWindow.getBounds()
+  const width = Math.max(1248, Math.round(b.width))
+  const height = Math.max(786, Math.round(b.height))
+  if (global.lx.appSetting['common.lastWindowWidth'] === width && global.lx.appSetting['common.lastWindowHeight'] === height) return
+  global.lx.event_app.update_config({ 'common.lastWindowWidth': width, 'common.lastWindowHeight': height })
+}
 
 const winEvent = () => {
   if (!browserWindow) return
 
   browserWindow.on('close', event => {
+    if (saveSizeTimer) {
+      clearTimeout(saveSizeTimer)
+      saveSizeTimer = null
+    }
+    persistNormalWindowSize()
+
     if (global.lx.isSkipTrayQuit || !global.lx.appSetting['tray.enable']) {
       browserWindow!.setProgressBar(-1)
       // global.lx.mainWindowClosed = true
@@ -30,6 +48,10 @@ const winEvent = () => {
 
   browserWindow.on('closed', () => {
     // global.lx.mainWindowClosed = true
+    if (saveSizeTimer) {
+      clearTimeout(saveSizeTimer)
+      saveSizeTimer = null
+    }
     browserWindow = null
   })
 
@@ -61,6 +83,13 @@ const winEvent = () => {
   browserWindow.on('unmaximize', sendMaxState)
   browserWindow.on('restore', sendMaxState)
   browserWindow.on('resize', sendMaxState)
+  browserWindow.on('resize', () => {
+    if (saveSizeTimer) clearTimeout(saveSizeTimer)
+    saveSizeTimer = setTimeout(() => {
+      saveSizeTimer = null
+      persistNormalWindowSize()
+    }, 300)
+  })
   browserWindow.on('enter-full-screen', sendMaxState)
   browserWindow.on('leave-full-screen', () => setTimeout(sendMaxState, 120))
 
@@ -99,6 +128,18 @@ export const createWindow = () => {
   savedNormalBounds = null
   savedMaximized = false
   const windowSizeInfo = getWindowSizeInfo(global.lx.appSetting['common.windowSizeId'])
+  // 优先恢复上次关闭前的普通窗口尺寸（最大化关闭不恢复最大化，只取上次保存的普通尺寸）
+  let initWidth = windowSizeInfo.width
+  let initHeight = windowSizeInfo.height
+  let hasLastWinSize = false
+  const lastW = global.lx.appSetting['common.lastWindowWidth']
+  const lastH = global.lx.appSetting['common.lastWindowHeight']
+  if (lastW > 0 && lastH > 0) {
+    hasLastWinSize = true
+    const workArea = screen.getPrimaryDisplay().workAreaSize
+    initWidth = Math.min(Math.max(1248, Math.round(lastW)), Math.max(1248, workArea.width))
+    initHeight = Math.min(Math.max(786, Math.round(lastH)), Math.max(786, workArea.height))
+  }
 
   const { shouldUseDarkColors, theme } = global.lx.theme
   const ses = session.fromPartition('persist:win-main')
@@ -109,9 +150,9 @@ export const createWindow = () => {
    * Initial window options
    */
   const options: Electron.BrowserWindowConstructorOptions = {
-    height: windowSizeInfo.height,
+    height: initHeight,
     useContentSize: true,
-    width: windowSizeInfo.width,
+    width: initWidth,
     frame: false,
     thickFrame: true,
     transparent: false,
@@ -144,6 +185,7 @@ export const createWindow = () => {
   }
   browserWindow = new BrowserWindow(options)
   browserWindow.setMinimumSize(1248, 786)
+  if (hasLastWinSize) browserWindow.setBounds({ x: browserWindow.getBounds().x, y: browserWindow.getBounds().y, width: initWidth, height: initHeight })
 
   const winURL = process.env.NODE_ENV !== 'production' ? 'http://localhost:9080' : `file://${path.join(encodePath(__dirname), 'index.html')}`
   void browserWindow.loadURL(winURL + `?os=${getPlatform()}&osver=${encodeURIComponent(getOSVersion())}&dt=${global.envParams.cmdParams.dt}&dark=${shouldUseDarkColors}&theme=${encodeURIComponent(JSON.stringify(theme))}`)

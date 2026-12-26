@@ -51,6 +51,15 @@ export default ({ selectedList, props, removeAllSelect, emit }: {
     }
   }
 
+  const playImmediately = (index: number) => {
+    if (!props.list[index]) return
+    if (appSetting['list.isClickPlayList']) {
+      emit('play-list', index)
+    } else {
+      void handlePlayMusic(index, true)
+    }
+  }
+
   const doubleClickPlay = (index: number) => {
     if (
       window.performance.now() - clickTime > 400 ||
@@ -60,11 +69,7 @@ export default ({ selectedList, props, removeAllSelect, emit }: {
       clickIndex = index
       return
     }
-    if (appSetting['list.isClickPlayList']) {
-      emit('play-list', index)
-    } else {
-      void handlePlayMusic(index, true)
-    }
+    playImmediately(index)
     clickTime = 0
     clickIndex = -1
   }
@@ -73,5 +78,6 @@ export default ({ selectedList, props, removeAllSelect, emit }: {
     handlePlayMusic,
     handlePlayMusicLater,
     doubleClickPlay,
+    playImmediately,
   }
 }

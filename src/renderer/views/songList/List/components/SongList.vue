@@ -4,12 +4,13 @@
       <ul>
         <li v-for="item in props.listInfo.list" :key="item.id" :class="$style.item" @click="toDetail(item)" @contextmenu="openCardMenu($event, item)">
           <div :class="$style.image">
-            <img :class="$style.img" loading="lazy" decoding="async" :src="item.img">
+            <img v-if="item.img && !brokenImgs.has(item.img)" :class="$style.img" loading="lazy" decoding="async" :src="item.img" @error="markImgBroken(item.img)">
+            <div v-else :class="[$style.img, $style.imgFallback]" aria-hidden="true"><span>{{ (item.name || '♪').slice(0, 1) }}</span></div>
           </div>
           <div :class="$style.desc">
             <h4>{{ item.name }}</h4>
             <div>
-              <p :class="$style.author">{{ item.author }}</p>
+              <p v-if="item.author" :class="$style.author">{{ item.author }}</p>
               <p v-if="item.time" :class="$style.time">{{ item.time }}</p>
               <div :class="$style.songlist_info">
                 <span v-if="item.total != null"><svg-icon name="music" />{{ item.total }}</span>
@@ -52,6 +53,8 @@ const props = withDefaults(defineProps<{
 })
 
 const cardMenuShow = ref(false)
+const brokenImgs = reactive(new Set<string>())
+const markImgBroken = (src: string) => { if (src) brokenImgs.add(src) }
 const cardMenuLoc = reactive({ x: 0, y: 0 })
 const cardMenuTarget = ref<ListInfoItem | null>(null)
 const cardMenus = computed(() => {
@@ -154,10 +157,10 @@ defineExpose({
   flex-flow: column nowrap;
   font-size: 14px;
   box-sizing: border-box;
-  padding: 15px var(--zune-page-pad-x) 0;
+  padding: 15px calc(var(--zune-page-right) - 8px) 0 var(--zune-page-left);
 
   &.catalogCards {
-    padding: 15px 15px 0;
+    padding: 15px calc(var(--zune-page-right) - 8px) 0 var(--zune-page-left);
   }
 
   ul {
@@ -197,6 +200,18 @@ defineExpose({
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.imgFallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #f3e7ee 0%, #e4d6e0 100%);
+  color: #b47b9c;
+  span {
+    font-size: 38px;
+    font-weight: 300;
+    line-height: 1;
+  }
 }
 
 .desc {

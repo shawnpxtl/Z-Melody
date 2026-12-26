@@ -1,6 +1,6 @@
 <template>
   <div class="content" :class="[$style.select, show ? $style.active : '']">
-    <div ref="dom_btn" class="label-content" :class="$style.label" @click="handleShow">
+    <div ref="dom_btn" class="label-content" :class="$style.label" aria-haspopup="listbox" :aria-expanded="show" @click.stop="handleToggle">
       <span class="label">{{ label }}</span>
       <div class="icon" :class="$style.icon">
         <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" height="100%" viewBox="0 0 451.847 451.847" space="preserve">
@@ -51,6 +51,7 @@ export default {
   data() {
     return {
       show: false,
+      hideTimer: null,
       listStyles: {
         transform: 'scaleY(0) translateY(0)',
       },
@@ -75,31 +76,52 @@ export default {
   },
   beforeUnmount() {
     document.removeEventListener('click', this.handleHide, true)
+    this.clearHideTimer()
   },
   methods: {
+    clearHideTimer() {
+      if (this.hideTimer) {
+        clearTimeout(this.hideTimer)
+        this.hideTimer = null
+      }
+    },
     handleHide(e) {
       if (!this.show) return
-      // if (e && e.target.parentNode != this.$refs.dom_list && this.show) return this.show = false
-      if (e && (e.target == this.$refs.dom_btn || this.$refs.dom_btn.contains(e.target))) return
-      this.listStyles.transform = 'scaleY(0) translateY(0)'
-      setTimeout(() => {
-        this.show = false
-      }, 50)
+      if (e && this.$refs.dom_btn && (e.target === this.$refs.dom_btn || this.$refs.dom_btn.contains(e.target))) return
+      this.closeList()
+    },
+    handleToggle() {
+      if (this.show) this.closeList()
+      else this.openList()
     },
     handleClick(item) {
-      // console.log(this.modelValue)
+      this.closeList()
       if (item === this.modelValue) return
       this.$emit('update:modelValue', this.itemKey ? item[this.itemKey] : item)
       this.$emit('change', item)
     },
-    handleShow() {
+    openList() {
+      this.clearHideTimer()
+      if (this.show) return
       this.show = true
       this.$nextTick(() => {
+        if (!this.$refs.dom_list) return
         this.listStyles.transform = `scaleY(1) translateY(${this.handleGetOffset()}px)`
-
         const activeItem = this.$refs.dom_list.children[this.activeIndex]
         if (activeItem) this.$refs.dom_list.scrollTop = activeItem.offsetTop - this.$refs.dom_list.clientHeight * 0.38
       })
+    },
+    closeList() {
+      if (!this.show) return
+      this.listStyles.transform = 'scaleY(0) translateY(0)'
+      this.clearHideTimer()
+      this.hideTimer = setTimeout(() => {
+        this.show = false
+        this.hideTimer = null
+      }, 50)
+    },
+    handleShow() {
+      this.openList()
     },
     handleGetOffset() {
       const listHeight = this.$refs.dom_list.clientHeight
@@ -161,6 +183,7 @@ export default {
     .mixin-ellipsis-1();
   }
   .icon {
+    pointer-events: none;
     flex: none;
     margin-left: 7px;
     line-height: 0;

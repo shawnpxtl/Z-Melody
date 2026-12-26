@@ -23,6 +23,7 @@ import { addDislikeInfo } from '@renderer/core/dislikeList'
 import { getBliveNextPlayInfo } from '@renderer/store/blive'
 import { isBliveMFMusic } from '@renderer/core/music/blivemf'
 import { sendBliveMfAction } from '@renderer/utils/ipc'
+import { clearQueueExclusions } from '@renderer/components/zune/queueExclusions'
 // import { checkMusicFileAvailable } from '@renderer/utils/music'
 
 // 按源设置/清除媒体请求头（MF 歌曲由主进程在取链时自动登记，此处跳过）
@@ -257,6 +258,7 @@ const handlePlay = () => {
 export const playListById = (listId: string, id: string) => {
   const prevListId = playInfo.playerListId
   setPlayListId(listId)
+  clearQueueExclusions(listId)
   // pause()
   const musicInfo = getList(listId).find(m => m.id == id)
   if (!musicInfo) return
@@ -271,9 +273,10 @@ export const playListById = (listId: string, id: string) => {
  * @param listId 列表id
  * @param index 播放的歌曲位置
  */
-export const playList = (listId: string, index: number) => {
+export const playList = (listId: string, index: number, resetOverlay = true) => {
   const prevListId = playInfo.playerListId
   setPlayListId(listId)
+  if (resetOverlay) clearQueueExclusions(listId)
   // pause()
   setPlayMusicInfo(listId, getList(listId)[index])
   if (appSetting['player.isAutoCleanPlayedList'] || prevListId != listId) clearPlayedList()

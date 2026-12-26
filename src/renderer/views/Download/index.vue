@@ -22,8 +22,9 @@
         >
           <div
             class="list-item"
+            :data-row-idx="index"
             :class="[{[$style.active]: playTaskId == item.id }, { selected: rightClickSelectedIndex == index }, { active: selectedList.includes(item) }]"
-            @click="handleListItemClick($event, index)" @contextmenu="handleListItemRightClick($event, index)"
+            @click="handleListItemClick($event, index)" @dblclick.stop="onRowDblClick($event, index)" @mousedown="onRowMouseDown($event, index)" @contextmenu="handleListItemRightClick($event, index)"
           >
             <div class="list-item-cell no-select" :class="$style.num" style="flex: 0 0 5%;">
               <transition name="play-active">
@@ -67,7 +68,8 @@
 <script>
 // import { checkPath, openDirInExplorer, openUrl } from '@common/utils/electron'
 
-import { ref } from '@common/utils/vueTools'
+import { ref, onMounted, onBeforeUnmount } from '@common/utils/vueTools'
+import { useRowDragSelect } from '@renderer/utils/rowDragSelect'
 import useListInfo from './useListInfo'
 import useList from './useList'
 import useTab from './useTab'
@@ -98,6 +100,7 @@ export default {
       listItemHeight,
       removeAllSelect,
       handleSelectData,
+      handleSelectAllData,
     } = useList({ listRef, list, listAll })
 
     const {
@@ -137,20 +140,12 @@ export default {
       handleShowMusicAddModal,
       handleSearch,
       handleOpenMusicDetail,
+      selectedList,
     })
 
-    let clickTime = 0
-    let clickIndex = -1
-    const doubleClickPlay = index => {
-      if (
-        window.performance.now() - clickTime > 400 ||
-      clickIndex !== index
-      ) {
-        clickTime = window.performance.now()
-        clickIndex = index
-        return
-      }
+    const runTaskPlayAction = index => {
       const task = list.value[index]
+      if (!task) return
       if (task.isComplate) {
         handlePlayMusic(list.value.indexOf(task), true)
       } else if (task.status === downloadStatus.RUN || task.status === downloadStatus.WAITING) {
@@ -158,15 +153,58 @@ export default {
       } else {
         void handleStartTask(index, true)
       }
-      clickTime = 0
-      clickIndex = -1
+    }
+
+    // 下载页专属：Ctrl+A 全选、Ctrl 单击多选、拖动多选、双击执行播放/启停
+    let dragBaseSelected = []
+    const rowDrag = useRowDragSelect({
+      getScrollContainer: () => dom_listContent.value?.querySelector('.scroll') ?? dom_listContent.value,
+      onRangeSelect: (anchor, hover, additive) => {
+        const [s, e] = anchor < hover ? [anchor, hover] : [hover, anchor]
+        const map = new Map()
+        if (additive) for (const item of dragBaseSelected) map.set(item.id, item)
+        for (let i = s; i <= e && i < list.value.length; i++) {
+          const item = list.value[i]
+          if (item) map.set(item.id, item)
+        }
+        selectedList.value = [...map.values()]
+      },
+    })
+    const onRowMouseDown = (event, index) => {
+      if (event.target) {
+        const rowEl = event.target.closest('[data-row-idx]')
+        const innerBtn = event.target.closest('button, a')
+        if (rowEl && innerBtn && rowEl !== innerBtn) return
+      }
+      dragBaseSelected = [...selectedList.value]
+      rowDrag.startDrag(event, index, event.ctrlKey || event.metaKey)
     }
 
     const handleListItemClick = (event, index) => {
       if (rightClickSelectedIndex.value > -1) return
-      handleSelectData(index)
-      doubleClickPlay(index)
+      if (rowDrag.consumeDragClick()) return
+      handleSelectData(index, event.ctrlKey || event.metaKey)
     }
+    const onRowDblClick = (event, index) => {
+      if (event.target?.closest?.('button, a')) return
+      runTaskPlayAction(index)
+    }
+    const onDownloadKeydown = event => {
+      if (!(event.ctrlKey || event.metaKey) || String(event.key).toLowerCase() !== 'a') return
+      const t = event.target
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      const box = dom_listContent.value
+      if (!box || (!box.matches(':hover') && !box.contains(t) && !box.contains(document.activeElement))) return
+      event.preventDefault()
+      event.stopPropagation()
+      handleSelectAllData()
+    }
+    onMounted(() => {
+      window.addEventListener('keydown', onDownloadKeydown, true)
+    })
+    onBeforeUnmount(() => {
+      window.removeEventListener('keydown', onDownloadKeydown, true)
+    })
     const handleListItemRightClick = (event, index) => {
       rightClickSelectedIndex.value = index
       showMenu(event, list.value[index], index)
@@ -241,6 +279,8 @@ export default {
       isShowItemMenu,
 
       handleListItemClick,
+      onRowDblClick,
+      onRowMouseDown,
       handleListItemRightClick,
       handleMenuClick,
       handleListBtnClick,
@@ -264,9 +304,9 @@ export default {
   box-sizing: border-box;
   padding-top: var(--zune-header-height);
   padding-bottom: var(--zune-player-height);
-  /* 下载页左右预留空白边距 */
-  padding-left: clamp(28px, 3.77vw, 72px);
-  padding-right: clamp(28px, 3.77vw, 72px);
+  /* 下载页左右与全局内容基准线对齐 */
+  padding-left: var(--zune-page-left);
+  padding-right: var(--zune-page-right);
   background: #fff;
 
   :global(.list-item) {

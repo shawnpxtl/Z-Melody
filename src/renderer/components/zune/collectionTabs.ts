@@ -1,6 +1,7 @@
+/* eslint-disable @typescript-eslint/no-dynamic-delete */
 import { ref } from '@common/utils/vueTools'
 
-export type CollectionPivotId = 'artist' | 'genre' | 'album' | 'song' | 'songlist'
+export type CollectionPivotId = 'artist' | 'album' | 'song' | 'songlist'
 
 export interface CollectionPivotItem {
   id: CollectionPivotId
@@ -8,16 +9,18 @@ export interface CollectionPivotItem {
 }
 
 // 收藏页的分类视图状态：标签渲染在顶栏副导航左侧（与「音乐」一行对齐），
-// 视图内容由 ZuneCollection 读取同一份状态渲染。
+// 视图内容由 ZuneCollection 读取同一份状态渲染。已移除「流派」。
 export const collectionTab = ref<CollectionPivotId>('album')
 
 export const collectionPivots: CollectionPivotItem[] = [
   { id: 'artist', label: '艺术家' },
-  { id: 'genre', label: '流派' },
   { id: 'album', label: '专辑' },
   { id: 'song', label: '歌曲' },
   { id: 'songlist', label: '播放列表' },
 ]
+
+export const isValidCollectionPivot = (id: unknown): id is CollectionPivotId =>
+  collectionPivots.some(p => p.id === id)
 
 // 歌单页当前选中的列表 id（默认「试听列表」）
 export const selectedPlaylistId = ref<string>('default')

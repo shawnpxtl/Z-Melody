@@ -16,6 +16,7 @@ export default ({
   handleShowMusicAddModal,
   handleSearch,
   handleOpenMusicDetail,
+  selectedList,
 }) => {
   const itemMenuControl = reactive({
     play: true,
@@ -56,6 +57,7 @@ export default ({
         name: t('list__play_later'),
         action: 'playLater',
         hide: !itemMenuControl.playLater,
+        disabled: (selectedList?.value?.length || 0) > 1,
       },
       {
         name: t('list__file'),
@@ -147,7 +149,7 @@ export default ({
         handlePlayMusic(index)
         break
       case 'playLater':
-        handlePlayMusicLater(index)
+        if ((selectedList?.value?.length || 0) <= 1) handlePlayMusicLater(index, true)
         break
       case 'addTo':
         handleShowMusicAddModal(index)

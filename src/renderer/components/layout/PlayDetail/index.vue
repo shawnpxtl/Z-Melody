@@ -78,7 +78,8 @@ import {
   tempPlayList,
 } from '@renderer/store/player/state'
 import { setShowPlayerDetail } from '@renderer/store/player/action'
-import { addListMusics, getListMusics, getListMusicsFromCache } from '@renderer/store/list/action'
+import { getListMusics, getListMusicsFromCache } from '@renderer/store/list/action'
+import { isCurrentLoved, toggleCurrentLove } from '@renderer/components/zune/loveState'
 import { downloadList } from '@renderer/store/download/state'
 import { listUpdateTimes, listChangeVersions } from '@renderer/store/list/state'
 import { getPicPath } from '@renderer/core/music'
@@ -92,7 +93,7 @@ import { WIN_MAIN_RENDERER_EVENT_NAME } from '@common/ipcNames'
 const router = useRouter()
 const visibled = ref(false)
 const lyricMounted = ref(false)
-const liked = ref(false)
+const liked = isCurrentLoved
 const showShortcutHint = ref(false)
 const backSize = 'clamp(19px, 1.35vw, 32px)'
 const likeIcon = 'clamp(20px, 1.4vw, 32px)'
@@ -260,14 +261,7 @@ watch(() => [
 }, { immediate: true })
 onMounted(() => { void syncWindowMaximized() })
 
-watch(() => musicInfo.id, () => { liked.value = false })
-const likeCurrent = async () => {
-  if (!musicInfo.id || liked.value) return
-  if (playMusicInfo.musicInfo) {
-    try { await addListMusics(LIST_IDS.LOVE, [playMusicInfo.musicInfo]) } catch (err) { console.warn('[zune] like failed', err) }
-  }
-  liked.value = true
-}
+const likeCurrent = () => { void toggleCurrentLove() }
 
 const hide = () => { setShowPlayerDetail(false) }
 const handleContextMenu = () => {
@@ -466,11 +460,12 @@ onBeforeUnmount(() => {
 }
 .like {
   margin-top: clamp(10px, .8vw, 16px); width: clamp(34px, 2.25vw, 50px); height: clamp(34px, 2.25vw, 50px); border-radius: 50%; padding: 0; display: inline-flex; align-items: center; justify-content: center;
-  border: 1.3px solid rgba(244, 242, 245, .9); background: rgba(8, 12, 17, .13); color: #f7f3f7; cursor: pointer;
+  border: 1.3px solid rgba(186, 181, 189, .62); background: rgba(8, 12, 17, .2); color: #b5aeb8; cursor: pointer;
   transition: color .2s ease, border-color .2s ease, background-color .2s ease, transform .2s ease;
-  &:hover { color: #fff; border-color: var(--color-primary); background: var(--color-primary-alpha-600); transform: scale(1.06); }
+  &:hover { color: #d7d0da; border-color: rgba(210, 204, 214, .85); background: rgba(8, 12, 17, .28); transform: scale(1.06); }
 }
-.liked { color: var(--color-primary); border-color: var(--color-primary); svg { fill: currentColor; fill-opacity: .28; } }
+.liked, .liked:hover { color: var(--color-primary); border-color: var(--color-primary); background: rgba(232, 42, 140, .12); }
+.liked svg { fill: currentColor; fill-opacity: .28; }
 
 .hint {
   position: absolute; z-index: 12; top: clamp(42px, 3vw, 72px); right: clamp(30px, 4vw, 96px); display: flex; flex-direction: column; gap: 8px;

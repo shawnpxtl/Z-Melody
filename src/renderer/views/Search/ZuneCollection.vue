@@ -1,6 +1,6 @@
 <!-- eslint-disable -->
 <template>
-  <div :class="[$style.collection, $style.playlistMode]">
+  <div :class="[$style.collection, $style.playlistMode, { [$style.songMode]: collectionTab === 'song' }]">
     <!-- 播放列表（歌单页）：左侧我的列表歌单（含封面/缺省图），右侧对应歌曲表格 -->
     <template v-if="collectionTab === 'songlist'">
       <!-- 左侧布局与收藏「专辑」页完全一致：方形封面网格 + 下方歌单名与副标题 -->
@@ -60,14 +60,17 @@
           <span>专辑名</span>
           <span>时长</span>
         </div>
-        <div :class="[$style.plTableScroll, 'zune-scroll']">
+        <div ref="tableScrollRef" :class="[$style.plTableScroll, 'zune-scroll']">
           <button
             v-for="(song, index) in currentPlSongs"
             :key="(song.id || '') + '_' + index"
             type="button"
-            :class="[$style.plRow, { [$style.plRowActive]: playingId && song.id === playingId }]"
+            :data-row-idx="index"
+            :class="[$style.plRow, { [$style.plRowActive]: playingId && song.id === playingId, [$style.plRowChecked]: checkedIndices.has(index) }]"
             :title="`${song.name} — ${song.singer || '未知艺术家'}`"
-            @click="playPlaylistSong(selectedPlaylistId, index)"
+            @click="onTableRowClick($event, index)"
+            @dblclick="onTableRowDblClick($event, index)"
+            @mousedown="onTableRowMouseDown($event, index)"
             @contextmenu="openPlSongMenu($event, index)"
           >
             <span :class="$style.colIndex">{{ playingId && song.id === playingId ? '▶' : index + 1 }}</span>
@@ -85,17 +88,18 @@
     </template>
 
     <template v-else>
-    <!-- Left: record-sleeve wall from the listener's own collection -->
-    <section :class="$style.albumPane" aria-label="收藏专辑" ignore-tip>
+    <!-- Left: 艺术家/专辑封面墙（歌曲页不显示左侧封面图） -->
+    <section :class="$style.albumPane" aria-label="当前播放列表分类" ignore-tip>
       <div :class="$style.albumHead">
         <span :class="$style.countStrong">{{ albumCountLabel }}</span>
-        <span :class="$style.countSoft">按添加日期</span>
+        <span :class="$style.countSoft">当前播放列表</span>
       </div>
       <div :class="[$style.albumScroll, 'zune-scroll']">
+        <template v-if="collectionTab !== 'song'">
         <div v-if="groups.length" :class="[$style.albumGrid, $style[`layout_${collectionTab}`]]">
           <article v-for="(group, index) in groups" :key="group.key" :class="[$style.album, { [$style.albumPlaying]: isGroupPlaying(group) }]" :style="{ '--stagger': index }" @contextmenu="openGroupMenu($event, group)">
-            <button type="button" :class="$style.coverBtn" :aria-label="`播放 ${group.title}`" :title="`播放 ${group.title}`" @click="onGroupClick(group)">
-              <img v-if="group.pic && !brokenPics.has(group.pic)" :src="group.pic" :alt="group.title" loading="lazy" decoding="async" draggable="false" @error="handleImageError(group.pic)">
+            <button type="button" :class="$style.coverBtn" :aria-label="`查看 ${group.title}`" :title="`查看 ${group.title} 的歌曲`" @click="onGroupClick(group)">
+              <img v-if="cardGroupPic(group) && !brokenPics.has(cardGroupPic(group) ?? '')"  :src="cardGroupPic(group) ?? ''" :alt="group.title" loading="lazy" decoding="async" draggable="false" @error="handleImageError(cardGroupPic(group) ?? '')">
               <span v-else :class="$style.fallbackCover" :style="fallbackStyle(group.title + group.artist)">
                 <span :class="$style.fallbackRing" />
                 <span :class="$style.fallbackMonogram">{{ monogram(group.title) }}</span>
@@ -108,30 +112,26 @@
             <div :class="$style.albumBy" :title="group.artist">{{ group.artist }}</div>
           </article>
         </div>
-        <div v-else-if="collectionTab === 'genre'" :class="$style.emptyState">
-          <span :class="$style.emptyOrb"><zune-icon name="disc" :size="36" :stroke-width="1.25" /></span>
-          <h2>流派在歌曲收藏中自动归类</h2>
-          <p>Z Melody 会为您整理流派。请切换到专辑、歌曲或艺术家继续浏览。</p>
-        </div>
         <div v-else :class="$style.emptyState">
           <span :class="$style.emptyOrb"><zune-icon name="disc" :size="36" :stroke-width="1.25" /></span>
-          <h2>您的收藏还是空的</h2>
-          <p>去卖场或 Live 找找喜欢的音乐；右键歌曲加入列表或下载后，就会陈列在这里。</p>
+          <h2>当前播放列表是空的</h2>
+          <p>去卖场、排行榜或歌单播放歌曲后，这里会按当前播放列表整理艺术家、专辑和歌曲。</p>
           <button type="button" :class="$style.emptyBtn" @click="goExplore">去卖场逛逛 <zune-icon name="arrow-right" :size="16" /></button>
         </div>
+        </template>
       </div>
     </section>
 
-    <!-- Right: 与「播放列表」一致的歌曲表格（艺术家/流派/专辑/歌曲共用，无右上三个管理按钮） -->
-    <aside :class="$style.plRightPane" aria-label="歌曲收藏" ignore-tip>
+    <!-- Right: 与「播放列表」一致的歌曲表格（艺术家/专辑/歌曲共用，无右上三个管理按钮） -->
+    <aside :class="$style.plRightPane" aria-label="当前播放列表歌曲" ignore-tip>
       <div :class="$style.songHead">
-        <div :class="$style.songCount">
+        <div v-if="collectionTab !== 'song'" :class="$style.songCount">
           <strong>{{ rightTableSongs.length }}</strong>
           <span>首歌曲</span>
           <small :title="rightTableSubtitle">{{ rightTableSubtitle }}</small>
         </div>
         <div :class="$style.railActions">
-          <button v-if="selectedGroup" type="button" ignore-tip :class="$style.clearFilterBtn" title="显示全部收藏歌曲" @click="selectedGroupKey = null">全部</button>
+          <button v-if="selectedGroup" type="button" ignore-tip :class="$style.playAllBtn" title="返回当前播放列表全部歌曲" @click="selectedGroupKey = null">返回</button>
           <button v-if="rightTableSongs.length" type="button" ignore-tip :class="$style.playAllBtn" @click="playTracks(rightTableSongs, 0)">播放全部</button>
         </div>
       </div>
@@ -142,14 +142,17 @@
         <span>专辑名</span>
         <span>时长</span>
       </div>
-      <div :class="[$style.plTableScroll, 'zune-scroll']">
+      <div ref="tableScrollRef" :class="[$style.plTableScroll, 'zune-scroll']">
         <button
           v-for="(song, index) in rightTableSongs"
           :key="(song.id || '') + '_' + index"
           type="button"
-          :class="[$style.plRow, { [$style.plRowActive]: playingId && song.id === playingId }]"
+          :data-row-idx="index"
+          :class="[$style.plRow, { [$style.plRowActive]: playingId && song.id === playingId, [$style.plRowChecked]: checkedIndices.has(index) }]"
           :title="`${song.name} — ${song.singer || '未知艺术家'}`"
-          @click="playTracks(rightTableSongs, index)"
+          @click="onTableRowClick($event, index)"
+          @dblclick="onTableRowDblClick($event, index)"
+          @mousedown="onTableRowMouseDown($event, index)"
           @contextmenu="openRailSongMenu($event, index)"
         >
           <span :class="$style.colIndex">{{ playingId && song.id === playingId ? '▶' : index + 1 }}</span>
@@ -161,7 +164,7 @@
           <span :class="$style.colAlbum" :title="song.meta?.albumName || ''">{{ song.meta?.albumName || '—' }}</span>
           <span :class="$style.colTime">{{ song.interval || '--:--' }}</span>
         </button>
-        <div v-if="!rightTableSongs.length" :class="$style.plEmpty">{{ collectionTab === 'genre' ? '这里会列出对应流派的歌曲' : '这里会列出收藏中的歌曲' }}</div>
+        <div v-if="!rightTableSongs.length" :class="$style.plEmpty">当前播放列表为空</div>
       </div>
       <transition name="zune-fade">
         <div v-if="notice" :class="$style.notice" role="status">{{ notice }}</div>
@@ -175,13 +178,20 @@
       :list="currentPlSongs"
       :list-id="selectedPlaylistId"
       :removable="true"
+      :selected-items="plSelectedSongs"
+      :whitelist-batch-menu="true"
+      :batch-play-handler="onPlBatchPlay"
       :play-handler="plMenuPlayHandler"
     />
     <zune-music-menu
       ref="railMenuRef"
       :list="rightTableSongs"
-      :list-id="LIST_IDS.DEFAULT"
+      :list-id="queueListId"
       :removable="false"
+      :selected-items="railSelectedSongs"
+      :remove-handler="removeRailSongs"
+      :whitelist-batch-menu="true"
+      :batch-play-handler="onRailBatchPlay"
       :play-handler="railPlayHandler"
     />
     <zune-playlist-menu ref="plCardMenuRef" />
@@ -204,18 +214,26 @@ import {
   sourceListCovers,
   setSourceListCover,
   DEFAULT_LIST_COVER,
+  isValidCollectionPivot,
 } from '@renderer/components/zune/collectionTabs'
 import { getListDetail } from '@renderer/store/songList/action'
 import { downloadList } from '@renderer/store/download/state'
 import { getDownloadList } from '@renderer/store/download/action'
-import { getListMusics, getListMusicsFromCache, setTempList } from '@renderer/store/list/action'
+import { getListMusics, getListMusicsFromCache, setTempList, removeListMusics } from '@renderer/store/list/action'
+import { dialog } from '@renderer/plugins/Dialog'
 import { listUpdateTimes, listChangeVersions, defaultList, loveList, bliveList, userLists } from '@renderer/store/list/state'
 import { pinGroupAlbumToQuickPlay, groupAlbumPinKey, quickPlayPins, unpinFromQuickPlay, PIN_MENU_LABEL } from '@renderer/components/zune/quickPlayPins'
-import { setPlayContext } from '@renderer/components/zune/playContext'
-import { playList, playListById } from '@renderer/core/player'
-import { isPlay, musicInfo } from '@renderer/store/player/state'
+import { setPlayContext, loadQueueEntries } from '@renderer/components/zune/playContext'
+import { playList, playListById, playTempMusic } from '@renderer/core/player'
+import { stop } from '@renderer/core/player/action'
+import { setPlayMusicInfo, clearTempPlayeList } from '@renderer/store/player/action'
+import { openSongCatalog, songHint } from '@renderer/views/Search/catalogIdentity'
+import { getSingerPicture } from '@renderer/views/Search/singerPictures'
+import { isPlay, musicInfo, playInfo, playMusicInfo } from '@renderer/store/player/state'
 import { LIST_IDS } from '@common/constants'
 import { assertApiSupport } from '@renderer/store/utils'
+import { useRowDragSelect } from '@renderer/utils/rowDragSelect'
+import { excludeQueueSongs, applyQueueOverlay, addSongsToQueueView } from '@renderer/components/zune/queueExclusions'
 
 interface AlbumGroup {
   key: string
@@ -229,25 +247,26 @@ const router = useRouter()
 const notice = ref('')
 const brokenPics = reactive(new Set<string>())
 
-// 收藏页只陈列用户自己的收藏（默认列表 + 已完成下载），不混入在线搜索结果。
-// listUpdateTimes 作为响应式依赖，让默认列表增删歌曲后自动刷新。
-const librarySongs = computed<LX.Music.MusicInfo[]>(() => {
-  void listUpdateTimes[LIST_IDS.DEFAULT]
-  void listUpdateTimes[LIST_IDS.LOVE]
-  void listChangeVersions[LIST_IDS.DEFAULT]
-  void listChangeVersions[LIST_IDS.LOVE]
-  const cachedDefault = (getListMusicsFromCache(LIST_IDS.DEFAULT) || []) as LX.Music.MusicInfo[]
-  const cachedLove = (getListMusicsFromCache(LIST_IDS.LOVE) || []) as LX.Music.MusicInfo[]
-  const downloaded = downloadList
-    .filter(item => item && item.isComplate !== false && item.metadata?.musicInfo)
-    .map(item => item.metadata.musicInfo as LX.Music.MusicInfo)
-  const seen = new Set<string>()
-  return [...cachedLove, ...cachedDefault, ...downloaded].filter(song => {
-    if (!song?.id || seen.has(song.id)) return false
-    seen.add(song.id)
-    return true
-  })
-})
+// 艺术家/专辑/歌曲标签跟随当前播放列表（与底栏「当前播放列表」弹窗同源同顺序），队列变化时实时刷新。
+const lastQueueListId = ref<string>(playInfo.playerListId || playMusicInfo.listId || LIST_IDS.DEFAULT)
+const queueListId = computed<string>(() => playInfo.playerListId || playMusicInfo.listId || lastQueueListId.value || LIST_IDS.DEFAULT)
+const rawQueueSongs = ref<LX.Music.MusicInfo[]>([])
+// 艺术家/专辑/歌曲及右侧表格统一基于剔除后的当前播放队列（保存的歌单本身不被修改）
+const queueSongs = computed<LX.Music.MusicInfo[]>(() => applyQueueOverlay(queueListId.value, rawQueueSongs.value))
+let queueSeq = 0
+const refreshQueueSongs = async() => {
+  const seq = ++queueSeq
+  const entries = await loadQueueEntries(queueListId.value)
+  if (seq !== queueSeq) return
+  rawQueueSongs.value = entries.map(e => e.song as LX.Music.MusicInfo)
+}
+watch(queueListId, id => { lastQueueListId.value = id; void refreshQueueSongs() }, { immediate: true })
+watch(() => listChangeVersions[queueListId.value] || 0, () => { void refreshQueueSongs() })
+watch(() => listUpdateTimes[queueListId.value] || 0, () => { void refreshQueueSongs() })
+// 兼容旧本地缓存里可能残留的 genre（流派）分类，自动回落到专辑视图
+watch(() => collectionTab.value, tab => {
+  if (!isValidCollectionPivot(tab)) collectionTab.value = 'album'
+}, { immediate: true })
 const playingId = computed(() => musicInfo.id || '')
 
 const normalisePic = (song: LX.Music.MusicInfo) => song?.meta?.picUrl || null
@@ -255,9 +274,8 @@ const monogram = (text: string) => Array.from((text || 'Z').trim()).filter(ch =>
 const makeGroup = (key: string, title: string, artist: string, pic: string | null, tracks: LX.Music.MusicInfo[]): AlbumGroup => ({ key, title: title || '未命名专辑', artist: artist || '未知艺术家', pic, tracks })
 
 const groups = computed<AlbumGroup[]>(() => {
-  const songs = librarySongs.value
+  const songs = queueSongs.value
   const tab = collectionTab.value
-  if (tab === 'genre') return []
   if (tab === 'song') {
     return songs.map((song, index) => makeGroup(`song:${song.id || index}`, song.name || '未命名歌曲', song.singer || '未知艺术家', normalisePic(song), [song]))
   }
@@ -299,13 +317,39 @@ const groups = computed<AlbumGroup[]>(() => {
 const albumCountLabel = computed(() => {
   if (collectionTab.value === 'artist') return `${groups.value.length} 位艺术家`
   if (collectionTab.value === 'song') return `${groups.value.length} 首歌曲`
-  if (collectionTab.value === 'genre') return '流派'
   return `${groups.value.length} 张专辑`
 })
 
 const songsForRail = computed<LX.Music.MusicInfo[]>(() => {
-  return librarySongs.value.slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'zh-Hans-CN', { numeric: true, sensitivity: 'base' }))
+  return queueSongs.value.slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'zh-Hans-CN', { numeric: true, sensitivity: 'base' }))
 })
+
+// 艺术家卡片头像缓存：key -> 第一位歌手头像 URL
+const artistAvatars = reactive<Record<string, string>>({})
+const requestedAvatarKeys = new Set<string>()
+const splitSingers = (text: string) => (text || '').split(/\s*(?:、|，|,|；|;|\/)\s*/).filter(Boolean)
+const firstSingerOf = (group: AlbumGroup) => splitSingers(group.title)[0] || group.title
+// 艺术家页左侧只显示艺术家本人配图（多歌手取第一位），不再拿专辑封面代替；未加载到时用占位图
+const cardGroupPic = (group: AlbumGroup): string | null => {
+  if (collectionTab.value !== 'artist') return group.pic
+  return artistAvatars[group.key] || null
+}
+const ensureArtistAvatars = () => {
+  if (collectionTab.value !== 'artist') return
+  for (const group of groups.value) {
+    if (artistAvatars[group.key] || requestedAvatarKeys.has(group.key)) continue
+    requestedAvatarKeys.add(group.key)
+    const first = firstSingerOf(group)
+    const repTrack = group.tracks.find(s => splitSingers(s.singer || '').includes(first)) || group.tracks[0]
+    const hint = repTrack ? songHint(repTrack as LX.Music.MusicInfo) : null
+    const credit = hint?.artists?.find(a => a.name === first) || hint?.artists?.[0]
+    const src = (repTrack?.source && repTrack.source !== 'local' ? repTrack.source : (hint?.source && hint.source !== 'all' ? hint.source : 'kw')) as string
+    void getSingerPicture(src, first, credit?.id).then((url: string) => {
+      if (url) artistAvatars[group.key] = url
+    }).catch(() => {})
+  }
+}
+watch([() => collectionTab.value, queueSongs], () => { ensureArtistAvatars() }, { immediate: true })
 
 const isGroupPlaying = (group: AlbumGroup) => isPlay.value && !!playingId.value && group.tracks.some(song => song.id === playingId.value)
 const handleImageError = (pic: string | null) => { if (pic) brokenPics.add(pic) }
@@ -345,10 +389,14 @@ const playTracks = async(tracks: LX.Music.MusicInfo[], startIndex = 0, kind: 'so
     return
   }
   try {
-    // 专辑/分组或收藏歌曲播放进入临时队列（temp），不写入试听列表（default）
     setPlayContext(kind, kind === 'album' ? (selectedGroup.value?.title || target.meta?.albumName || '') : '收藏歌曲')
-    await setTempList('collection_group_' + Date.now(), tracks as unknown as LX.Music.MusicInfoOnline[])
-    playList(LIST_IDS.TEMP, startIndex)
+    // 不覆盖当前播放列表（不写 temp 列表、不改 playerListId），也不往稍后播放队列插入歌曲导致重复。
+    // 歌曲页里歌曲本身属于当前播放列表，直接在原队列中按 ID 定位播放；艺术家/专辑页用临时插播播放该曲目，播完自动回到原队列。
+    if (collectionTab.value === 'song' && queueSongs.value.some(s => s.id === target.id)) {
+      playListById(queueListId.value, target.id)
+    } else {
+      playTempMusic(queueListId.value, target)
+    }
   } catch (err) {
     console.warn('[zune-collection] play failed', err)
     flashNotice('暂时无法播放这首歌，请稍后重试')
@@ -363,9 +411,16 @@ const groupMenus = computed(() => {
   void quickPlayPins.value
   const target = groupMenuTarget.value
   const pinned = target ? quickPlayPins.value.some(p => p.key === groupAlbumPinKey(target)) : false
-  return pinned
-    ? [{ name: '播放全部', action: 'play' }, { name: '从 QuickPlay 取消锁定', action: 'unpinQuickPlay' }]
-    : [{ name: '播放全部', action: 'play' }, { name: PIN_MENU_LABEL, action: 'pinQuickPlay' }]
+  const tail = pinned
+    ? { name: '从 Quickplay 取消锁定', action: 'unpinQuickPlay' }
+    : { name: PIN_MENU_LABEL, action: 'pinQuickPlay' }
+  if (collectionTab.value === 'artist') {
+    return [{ name: '播放全部', action: 'play' }, { name: '查看歌手', action: 'viewArtist' }, tail]
+  }
+  if (collectionTab.value === 'album' && target && target.key.startsWith('album:')) {
+    return [{ name: '播放全部', action: 'play' }, { name: '查看专辑全部歌曲', action: 'viewAlbumSongs' }, tail]
+  }
+  return [{ name: '播放全部', action: 'play' }, tail]
 })
 const openGroupMenu = (event: MouseEvent, group: AlbumGroup) => {
   event.preventDefault()
@@ -382,17 +437,33 @@ const onGroupMenuClick = (menu: { action?: string }) => {
   if (menu.action === 'play') playGroup(target)
   else if (menu.action === 'pinQuickPlay') pinGroupAlbumToQuickPlay(target)
   else if (menu.action === 'unpinQuickPlay') unpinFromQuickPlay(groupAlbumPinKey(target))
+  else if (menu.action === 'viewArtist') viewGroupArtist(target)
+  else if (menu.action === 'viewAlbumSongs') viewGroupAlbumSongs(target)
+}
+// 跳转到原版 LX 专辑歌曲详情页（标题 + 查看歌手/播放/收藏 + 专辑全部曲目表格）
+const viewGroupAlbumSongs = (group: AlbumGroup) => {
+  const matchTitle = group.tracks.filter(s => (s.meta?.albumName || '').trim() === group.title)
+  const track = matchTitle.find(s => (s.meta as any)?.albumId || (s.meta as any)?.albumMid) || matchTitle[0] || group.tracks[0]
+  if (!track) return
+  void openSongCatalog(router, track, 'album')
+}
+// 原版 LX「查看歌手」逻辑：单歌手直接进入该歌手页面；多歌手进入「选择歌手」卡片列表供选择
+const viewGroupArtist = (group: AlbumGroup) => {
+  if (!group.tracks.length) return
+  const singers = splitSingers(group.title)
+  const rep = group.tracks.find(t => splitSingers(t.singer || '').join('、') === singers.join('、')) || group.tracks[0]
+  void openSongCatalog(router, rep, 'artist', null)
 }
 
 // 右侧表格数据：直接引用对应分类/歌单选中的曲目列表；未选中具体项时为全部收藏歌曲
 const selectedGroupKey = ref<string | null>(null)
 const selectedGroup = computed<AlbumGroup | null>(() => groups.value.find(g => g.key === selectedGroupKey.value) || null)
-const rightTableSongs = computed<LX.Music.MusicInfo[]>(() => selectedGroup.value ? selectedGroup.value.tracks : librarySongs.value)
-const rightTableSubtitle = computed(() => selectedGroup.value ? selectedGroup.value.title : 'A-Z')
+const rightTableSongs = computed<LX.Music.MusicInfo[]>(() => selectedGroup.value ? selectedGroup.value.tracks : queueSongs.value)
+const rightTableSubtitle = computed(() => selectedGroup.value ? selectedGroup.value.title : '当前播放列表')
 watch(() => collectionTab.value, () => { selectedGroupKey.value = null })
 const onGroupClick = (group: AlbumGroup) => {
+  // 艺术家/专辑左侧卡片点击仅筛选右侧歌曲列表，不触发播放；右侧「返回」可回到全部歌曲
   selectedGroupKey.value = group.key
-  playGroup(group)
 }
 const goExplore = () => { void router.push('/songList/square') }
 
@@ -567,6 +638,166 @@ const openRailSongMenu = (event: MouseEvent, index: number) => railMenuRef.value
 const openPlaylistMenu = (event: MouseEvent, listId: string) => plCardMenuRef.value?.openMenu(event, listId)
 const plMenuPlayHandler = (index: number) => { void playPlaylistSong(selectedPlaylistId.value, index) }
 const railPlayHandler = (index: number) => { void playTracks(rightTableSongs.value, index, selectedGroup.value ? 'album' : 'songlist') }
+const onPlBatchPlay = (songs: LX.Music.MusicInfo[]) => { void onBatchPlaySongs(songs, selectedPlaylistId.value) }
+const onRailBatchPlay = (songs: LX.Music.MusicInfo[]) => { void onBatchPlaySongs(songs, queueListId.value) }
+const uniqueSongList = (songs: LX.Music.MusicInfo[]) => {
+  const seen = new Set<string>()
+  return (songs || []).filter(s => {
+    if (!s?.id) return false
+    const k = String(s.id)
+    if (seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
+}
+// 批量「播放」（马上播放）：所选歌曲加入当前播放列表，并立即在当前播放列表中从第一首开始播放
+const onBatchPlaySongs = (songs: LX.Music.MusicInfo[], targetListId?: string) => {
+  const unique = uniqueSongList(songs)
+  const listId = targetListId || queueListId.value
+  if (!unique.length || !listId) return
+  addSongsToQueueView(listId, unique)
+  const effList = applyQueueOverlay(listId, getListMusicsFromCache(listId) || [])
+  const startIndex = Math.max(0, effList.findIndex(s => String(s.id) === String(unique[0].id)))
+  setPlayContext('songlist', '当前播放列表')
+  // 立即播放刚加入队列的选中歌曲；resetOverlay=false 保留刚调整的队列状态
+  playList(listId, startIndex, false)
+}
+
+// ── 右侧歌曲表格多选（Ctrl+A 全选、Ctrl 单击多选、拖动多选）与双击播放 ──
+// 仅应用于本页（图3布局的歌曲表格），不作用于底栏「当前播放列表」弹窗或其它页面。
+const tableScrollRef = ref<HTMLElement | null>(null)
+const checkedIndices = ref<Set<number>>(new Set())
+let dragBaseIndices = new Set<number>()
+let lastAnchorIndex = 0
+const tableSongs = computed<LX.Music.MusicInfo[]>(() => collectionTab.value === 'songlist' ? currentPlSongs.value : rightTableSongs.value)
+const selectedSongsOf = (list: LX.Music.MusicInfo[]) => [...checkedIndices.value].sort((a, b) => a - b).map(i => list[i]).filter(Boolean) as LX.Music.MusicInfo[]
+const railSelectedSongs = computed<LX.Music.MusicInfo[]>(() => selectedSongsOf(rightTableSongs.value))
+const plSelectedSongs = computed<LX.Music.MusicInfo[]>(() => selectedSongsOf(currentPlSongs.value))
+const removeSongsFromCurrentQueue = async(songs: LX.Music.MusicInfo[]) => {
+  const clean = songs.filter(Boolean)
+  if (!clean.length) return
+  const listId = queueListId.value
+  if (!listId) return
+  const canSyncListDelete = listId === LIST_IDS.DEFAULT || listId === LIST_IDS.TEMP
+  if (clean.length > 1 || !canSyncListDelete) {
+    const message = canSyncListDelete
+      ? `确定从当前播放列表中移除选中的 ${clean.length} 首歌曲吗？`
+      : `确定从当前播放列表中移除这 ${clean.length} 首歌曲吗？（仅移出播放队列，不会删除歌单里的歌曲）`
+    const ok = await dialog.confirm({ message, confirmButtonText: '移除', cancelButtonText: '取消' })
+    if (!ok) return
+  }
+  if (canSyncListDelete) {
+    // 试听列表（及临时队列）：允许直接同步删除列表本身
+    await removeListMusics({ listId, ids: clean.map(s => s.id) })
+  } else {
+    // 已保存歌单：只剔除出当前播放队列（底栏弹窗、本页三标签及连播同步跳过），保存的歌单不受影响
+    excludeQueueSongs(listId, clean.map(s => s.id))
+  }
+  checkedIndices.value = new Set()
+  // 同步处理正在播放的歌曲：队列被移除空时停止播放并清空底栏歌曲；若移除的包含当前曲但队列仍有剩余，则切到剩余第一首
+  const remaining = applyQueueOverlay(listId, getListMusicsFromCache(listId) || [])
+  const removedIds = new Set(clean.map(s => String(s.id)))
+  const currentSongId = musicInfo.id || playMusicInfo.musicInfo?.id
+  const removedCurrent = !!currentSongId && removedIds.has(String(currentSongId))
+  if (!remaining.length) {
+    clearTempPlayeList()
+    if ((window as any).lx) (window as any).lx.isPlayedStop = true
+    stop()
+    setTimeout(() => { setPlayMusicInfo(null, null) }, 0)
+    setPlayContext('other')
+  } else if (removedCurrent) {
+    setPlayContext('songlist', '当前播放列表')
+    playList(listId, 0, false)
+  }
+}
+const removeRailSongs = (index: number, items: LX.Music.MusicInfo[]) => {
+  const target = (items && items.length ? items : [rightTableSongs.value[index]]).filter(Boolean) as LX.Music.MusicInfo[]
+  void removeSongsFromCurrentQueue(target)
+}
+const removeSelectedTableSongs = async() => {
+  if (collectionTab.value === 'songlist') {
+    const songs = selectedSongsOf(currentPlSongs.value)
+    if (songs.length) await removeListMusics({ listId: selectedPlaylistId.value, ids: songs.map(s => s.id) })
+    checkedIndices.value = new Set()
+    return
+  }
+  await removeSongsFromCurrentQueue(selectedSongsOf(rightTableSongs.value))
+}
+
+watch(() => [collectionTab.value, selectedGroupKey.value, selectedPlaylistId.value], () => {
+  checkedIndices.value = new Set()
+})
+
+const rowDrag = useRowDragSelect({
+  getScrollContainer: () => tableScrollRef.value,
+  onRangeSelect: (anchor, hover, additive) => {
+    const next = additive ? new Set<number>(dragBaseIndices) : new Set<number>()
+    const start = Math.max(0, Math.min(anchor, hover))
+    const end = Math.min(tableSongs.value.length - 1, Math.max(anchor, hover))
+    for (let i = start; i <= end; i++) next.add(i)
+    checkedIndices.value = next
+  },
+})
+
+const onTableRowMouseDown = (event: MouseEvent, index: number) => {
+  if (event.button !== 0) return
+  dragBaseIndices = new Set(checkedIndices.value)
+  rowDrag.startDrag(event, index, event.ctrlKey || event.metaKey)
+}
+const onTableRowClick = (event: MouseEvent, index: number) => {
+  if (rowDrag.consumeDragClick()) return
+  const next = new Set<number>()
+  if (event.ctrlKey || event.metaKey) {
+    for (const i of checkedIndices.value) next.add(i)
+    if (next.has(index)) next.delete(index)
+    else next.add(index)
+    lastAnchorIndex = index
+  } else if (event.shiftKey) {
+    const start = Math.max(0, Math.min(lastAnchorIndex, index))
+    const end = Math.min(tableSongs.value.length - 1, Math.max(lastAnchorIndex, index))
+    for (let i = start; i <= end; i++) next.add(i)
+  } else {
+    next.add(index)
+    lastAnchorIndex = index
+  }
+  checkedIndices.value = next
+}
+const onTableRowDblClick = (event: MouseEvent, index: number) => {
+  if (!tableSongs.value[index]) return
+  if (collectionTab.value === 'songlist') {
+    void playPlaylistSong(selectedPlaylistId.value, index)
+    return
+  }
+  void playTracks(rightTableSongs.value, index, selectedGroup.value ? 'album' : 'songlist')
+}
+const onCollectionTableKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Delete') {
+    const target = event.target as HTMLElement | null
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
+    const box = tableScrollRef.value
+    if (!box || (!box.matches(':hover') && !box.parentElement?.matches(':hover') && !box.contains(target))) return
+    if (!checkedIndices.value.size) return
+    event.preventDefault()
+    event.stopPropagation()
+    void removeSelectedTableSongs()
+    return
+  }
+  if (!(event.ctrlKey || event.metaKey) || String(event.key).toLowerCase() !== 'a') return
+  const target = event.target as HTMLElement | null
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
+  const box = tableScrollRef.value
+  if (!box) return
+  const hovered = box.matches(':hover') || !!box.parentElement?.matches(':hover')
+  const focused = !!target && box.contains(target)
+  if (!hovered && !focused) return
+  event.preventDefault()
+  event.stopPropagation()
+  const next = new Set<number>()
+  for (let i = 0; i < tableSongs.value.length; i++) next.add(i)
+  checkedIndices.value = next
+}
+onMounted(() => window.addEventListener('keydown', onCollectionTableKeydown, true))
+onBeforeUnmount(() => window.removeEventListener('keydown', onCollectionTableKeydown, true))
 </script>
 
 <style module lang="less">
@@ -577,7 +808,7 @@ const railPlayHandler = (index: number) => { void playTracks(rightTableSongs.val
   grid-template-columns: minmax(0, 1fr) clamp(318px, 25.55vw, 612px);
   grid-template-rows: minmax(0, 1fr);
   column-gap: clamp(26px, 3.64vw, 87px);
-  padding: var(--zune-header-height) clamp(34px, 3.1vw, 74px) var(--zune-player-height) var(--zune-page-pad-x);
+  padding: var(--zune-header-height) var(--zune-page-right) var(--zune-player-height) var(--zune-page-left);
   box-sizing: border-box;
   color: var(--color-font);
   background: var(--color-main-background);
@@ -600,7 +831,7 @@ const railPlayHandler = (index: number) => { void playTracks(rightTableSongs.val
   display: flex;
   align-items: baseline;
   gap: clamp(6px, .5vw, 12px);
-  padding-left: clamp(0px, .08vw, 2px);
+  padding-left: 0;
   line-height: 1.25;
   margin-bottom: clamp(20px, 1.7vw, 41px);
   white-space: nowrap;
@@ -623,7 +854,7 @@ const railPlayHandler = (index: number) => { void playTracks(rightTableSongs.val
   grid-template-columns: repeat(4, minmax(0, 1fr));
   column-gap: clamp(14px, 1.43vw, 34px);
   row-gap: clamp(18px, 1.47vw, 35px);
-  padding-right: clamp(8px, 2.55vw, 61px);
+  padding-right: 0;
   padding-bottom: clamp(76px, 7vw, 168px);
   align-items: start;
 }
@@ -739,7 +970,7 @@ const railPlayHandler = (index: number) => { void playTracks(rightTableSongs.val
 .zune-fade-enter-from, .zune-fade-leave-to { opacity: 0; }
 
 
-.railActions { display: inline-flex; align-items: center; gap: 10px; margin-right: clamp(14px, 1.2vw, 24px); }
+.railActions { display: inline-flex; align-items: center; gap: 10px; margin-right: 0; }
 .clearFilterBtn {
   height: clamp(20px, 1.35vw, 26px);
   padding: 0 10px;
@@ -765,7 +996,7 @@ const railPlayHandler = (index: number) => { void playTracks(rightTableSongs.val
 
 .playAllBtn {
   flex: none;
-  margin-right: clamp(14px, 1.2vw, 24px);
+  margin-right: 0;
   height: clamp(20px, 1.35vw, 26px);
   padding: 0 10px;
   display: inline-flex;
@@ -809,6 +1040,7 @@ const railPlayHandler = (index: number) => { void playTracks(rightTableSongs.val
 }
 .plRow {
   width: 100%;
+  user-select: none;
   padding: clamp(6px, .45vw, 10px) 4px;
   border: 0;
   border-bottom: 1px solid #f5f2f5;
@@ -836,7 +1068,7 @@ const railPlayHandler = (index: number) => { void playTracks(rightTableSongs.val
 .plEmpty { padding: 48px 0; text-align: center; color: #a39da3; font-size: 14px; }
 
 @media (max-width: 1180px) {
-  .collection { grid-template-columns: minmax(0, 1fr) clamp(270px, 27vw, 360px); column-gap: 26px; padding-left: clamp(34px, 4.7vw, 58px); padding-right: 28px; }
+  .collection { grid-template-columns: minmax(0, 1fr) clamp(270px, 27vw, 360px); column-gap: 26px; padding-left: var(--zune-page-left); padding-right: var(--zune-page-right); }
   .collection.playlistMode { grid-template-columns: minmax(0, 1fr) clamp(430px, 46vw, 560px); column-gap: 20px; }
   .albumGrid { padding-right: 6px; column-gap: 15px; }
   .albumScroll { padding-right: 6px; }
@@ -844,4 +1076,13 @@ const railPlayHandler = (index: number) => { void playTracks(rightTableSongs.val
 @media (prefers-reduced-motion: reduce) {
   .album, .album img, .coverPlay, .coverShade, .zune-fade-enter-active, .zune-fade-leave-active { animation: none !important; transition: none !important; }
 }
+/* 「歌曲」标签铺满整页：左侧 .albumHead 与右侧 .songHead 叠放在同一通栏行，文字样式/位置与专辑页完全同源 */
+.collection.playlistMode.songMode { grid-template-columns: minmax(0, 1fr); }
+.songMode .albumPane { grid-column: 1; grid-row: 1; pointer-events: none; background: transparent; }
+.songMode .albumScroll { display: none; }
+.songMode .plRightPane { grid-column: 1; grid-row: 1; }
+.songMode .songHead { justify-content: flex-end; }
+
+.plRow.plRowChecked, .plRow.plRowChecked:hover { background: #f3dbe8; }
+.plRow.plRowActive.plRowChecked { background: #efc7dc; }
 </style>

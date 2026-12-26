@@ -7,6 +7,7 @@ import { playList } from '@renderer/core/player/action'
 import { LIST_IDS } from '@common/constants'
 import { toMD5 } from '@renderer/utils'
 import { setPlayContext } from '@renderer/components/zune/playContext'
+import { showZuneToast } from '@renderer/utils/zuneToast'
 
 const getListId = (id: string) => `board__${id}`
 
@@ -22,7 +23,9 @@ export const addSongListDetail = async(id: string, name: string, source: LX.Onli
       confirmButtonText: window.i18n.t('confirm_button_text'),
     })
     if (!confirm) return
-    void syncSourceList(targetList)
+    void syncSourceList(targetList).then(() => {
+      showZuneToast(`已更新收藏榜单：${targetList.name}`)
+    }).catch(() => {})
     return
   }
 
@@ -34,6 +37,7 @@ export const addSongListDetail = async(id: string, name: string, source: LX.Onli
     source,
     sourceListId: listId,
   })
+  showZuneToast(`已收藏榜单到我的列表：${name || '排行榜'}`)
 }
 
 export const playSongListDetail = async(id: string, list?: LX.Music.MusicInfoOnline[], index: number = 0) => {

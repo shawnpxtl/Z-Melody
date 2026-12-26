@@ -29,7 +29,7 @@
             <template #default="{ item, index }">
               <div
                 class="list-item" :class="[{ selected: rightClickSelectedIndex == index }, { active: selectedList.includes(item) }]"
-                @click="handleListItemClick($event, index)" @contextmenu="handleListItemRightClick($event, index)"
+                @click="handleListItemClick($event, index)" @dblclick="handleListItemDblClick($event, index)" @contextmenu="handleListItemRightClick($event, index)"
               >
                 <div class="list-item-cell no-select num" style="flex: 0 0 5%;" @click.stop>{{ index + 1 }}</div>
                 <div class="list-item-cell auto name">
@@ -61,7 +61,7 @@
             <template #default="{ item, index }">
               <div
                 class="list-item" :class="[{ selected: rightClickSelectedIndex == index }, { active: selectedList.includes(item) }]"
-                @click="handleListItemClick($event, index)" @contextmenu="handleListItemRightClick($event, index)"
+                @click="handleListItemClick($event, index)" @dblclick="handleListItemDblClick($event, index)" @contextmenu="handleListItemRightClick($event, index)"
               >
                 <div class="list-item-cell no-select num" style="flex: 0 0 5%;" @click.stop>{{ index + 1 }}</div>
                 <div class="list-item-cell auto name">
@@ -173,7 +173,7 @@ export default {
     const {
       handlePlayMusic,
       handlePlayMusicLater,
-      doubleClickPlay,
+      playImmediately,
     } = usePlay({ selectedList, props, removeAllSelect, emit })
 
     const {
@@ -214,12 +214,18 @@ export default {
       handleShowMusicAddModal,
       handleOpenMusicDetail,
       handleDislikeMusic,
+      selectedList,
+      removeAllSelect,
     })
 
+    // 统一双击播放：单击只选择，双击播放（适用于搜索、专辑/歌手目录、歌单详情、排行榜等 OnlineList 场景）
     const handleListItemClick = (event, index) => {
       if (rightClickSelectedIndex.value > -1) return
       handleSelectData(index)
-      doubleClickPlay(index)
+    }
+    const handleListItemDblClick = (event, index) => {
+      if (event?.target?.closest?.('button, a')) return
+      playImmediately(index)
     }
     const handleListItemRightClick = (event, index) => {
       rightClickSelectedIndex.value = index
@@ -266,6 +272,7 @@ export default {
     return {
       listItemHeight,
       handleListItemClick,
+      handleListItemDblClick,
       selectedList,
       handleListItemRightClick,
       removeAllSelect,

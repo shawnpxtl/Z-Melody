@@ -25,7 +25,8 @@ const useKeyEvent = ({ handleSelectAllData, listRef }: {
     keyEvent.isModDown &&= false
   }
   const handle_key_mod_a_down = ({ event }: LX.KeyDownEevent) => {
-    if (!event || (event.target as HTMLElement).tagName == 'INPUT' || document.activeElement != listRef.value?.$el) return
+    const el = listRef.value?.$el as HTMLElement | undefined
+    if (!event || (event.target as HTMLElement)?.tagName == 'INPUT' || (document.activeElement != el && !el?.contains(document.activeElement) && !el?.matches(':hover'))) return
     event.preventDefault()
     if (event.repeat) return
     keyEvent.isModDown = false

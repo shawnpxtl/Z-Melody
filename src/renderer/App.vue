@@ -38,7 +38,7 @@ import ZunePlayBar from './components/zune/ZunePlayBar.vue'
 import ZunePlaylistModals from './components/zune/ZunePlaylistModals.vue'
 import ZuneSmartDj from './components/zune/ZuneSmartDj.vue'
 import ZuneKineticPlayer from './components/zune/ZuneKineticPlayer.vue'
-import { collectionTab } from './components/zune/collectionTabs'
+import { collectionTab, isValidCollectionPivot } from './components/zune/collectionTabs'
 
 useApp()
 const route = useRoute()
@@ -102,13 +102,13 @@ onMounted(() => {
   stopStartupWatch = watch(() => [route.name, route.path], () => {
     if (!awaitingStartupRoute) return
     const target = getStartupTarget()
-    if (target.collectionTab && collectionTab.value !== target.collectionTab) collectionTab.value = target.collectionTab
+    if (target.collectionTab && isValidCollectionPivot(target.collectionTab) && collectionTab.value !== target.collectionTab) collectionTab.value = target.collectionTab
     if (route.path !== target.path) void router.replace(target.fullPath).catch(() => {})
   }, { immediate: true })
   void router.isReady().then(() => {
     if (!awaitingStartupRoute) return
     const target = getStartupTarget()
-    if (target.collectionTab) collectionTab.value = target.collectionTab
+    if (target.collectionTab && isValidCollectionPivot(target.collectionTab)) collectionTab.value = target.collectionTab
     if (route.path !== target.path) void router.replace(target.fullPath).catch(() => {})
   })
   startupTimer = setTimeout(releaseStartupRouting, 5000)
