@@ -22,8 +22,6 @@
 
 当前版本：**Z Melody v2.8.0**，已同步上游 lx-music-desktop **v2.12.7** 的相关更新。[本次更新说明](./publish/RELEASE-v2.8.0.md) · [完整更新记录](./CHANGELOG.md)
 
-移植到手机的新项目 [FS-Music](https://github.com/fssdyql/LX-Music-FlowSync-Mobile) 已发行。
-
 > **⚠️ 本软件完全免费且永久免费！** 如果你是付费购买得到的本软件，说明你遇到了倒卖的骗子，请立即差评退款并举报商家！本软件没有客服，也没有微信公众号之类的所谓「官方账号」，谨防被骗！
 
 所用技术栈：
