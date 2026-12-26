@@ -20,7 +20,7 @@
 
 本项目是 [lx-music-desktop](https://github.com/lyswhut/lx-music-desktop) 的第三方增强版本，沿用原版的核心播放和歌单功能，并整合了 [ikun-music-desktop](https://github.com/Huibq/ikun-music-desktop) 的更高音质支持。
 
-当前版本：**Z Melody v0.2.7**，已同步上游 lx-music-desktop **v2.12.7** 的相关更新。[本次更新说明](./publish/RELEASE-v0.2.7.md) · [完整更新记录](./CHANGELOG.md)
+当前版本：**Z Melody v2.8.0**，已同步上游 lx-music-desktop **v2.12.7** 的相关更新。[本次更新说明](./publish/RELEASE-v2.8.0.md) · [完整更新记录](./CHANGELOG.md)
 
 移植到手机的新项目 [FS-Music](https://github.com/fssdyql/LX-Music-FlowSync-Mobile) 已发行。
 
@@ -41,8 +41,8 @@
 ## 📥 下载安装
 
 前往 [Releases 发布页](https://github.com/shawnpxtl/Z-Melody/releases) 下载最新版。Windows 64 位用户可选择：
-- **安装版**：`Z-Melody-v0.2.7-x64-Setup.exe`，运行后按向导安装。
-- **单文件便携版**：`Z-Melody-v0.2.7-x64-portable.exe`，无需安装，双击直接运行。
+- **安装版**：`Z-Melody-v2.8.0-x64-Setup.exe`，运行后按向导安装。
+- **单文件便携版**：`Z-Melody-v2.8.0-x64-portable.exe`，无需安装，双击直接运行。
 
 `latest.yml` 供自动更新使用，无需手动打开。
 
@@ -176,7 +176,11 @@
 
 ## 用户界面
 
-<p><img width="100%" src="./doc/images/app.png" alt="Z-Melody desktop UI"></p>
+<p><img width="100%" src="./doc/images/zune-ui/quickplay.png" alt="Quickplay 界面"></p>
+
+<p><img width="100%" src="./doc/images/zune-ui/collection.png" alt="收藏界面"></p>
+
+<p><img width="100%" src="./doc/images/zune-ui/now-playing.png" alt="播放详情界面"></p>
 
 ## 原版功能
 

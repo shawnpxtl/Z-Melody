@@ -68,6 +68,8 @@ const options = {
   // Windows SQLite binary is copied by postinstall), so do not make packaging
   // depend on a source rebuild or on downloading Electron's node-gyp headers.
   npmRebuild: false,
+  // 可用 LX_ELECTRON_DIST 指定本地 Electron 解压目录（如 node_modules/electron/dist），跳过在线下载
+  ...(process.env.LX_ELECTRON_DIST ? { electronDist: path.resolve(process.env.LX_ELECTRON_DIST) } : {}),
   toolsets: {
     appimage: '1.0.3',
   },
